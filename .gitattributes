@@ -1,0 +1,6 @@
+# Normaliza finais de linha: scripts usados dentro de containers Linux precisam de LF
+* text=auto
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf

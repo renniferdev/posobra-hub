@@ -1,0 +1,40 @@
+# Segredos: nunca commitar
+.env
+.env.*
+!.env.example
+
+# Laravel / PHP
+web/vendor/
+web/node_modules/
+web/public/build/
+web/public/hot
+web/public/storage
+web/storage/*.key
+web/storage/logs/
+web/storage/framework/cache/
+web/storage/framework/sessions/
+web/storage/framework/views/
+web/bootstrap/cache/*.php
+web/.phpunit.cache/
+web/.phpunit.result.cache
+
+# Python
+servico-python/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Arquivos de banco (o SQL Server usa volume do Docker, isto é só segurança)
+*.mdf
+*.ldf
+*.bak
+
+# Editor e sistema operacional
+.idea/
+.vscode/
+.qodo/
+Thumbs.db
+.DS_Store
+
+# Configuração local do Claude Code
+.claude/settings.local.json
