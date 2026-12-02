@@ -32,8 +32,12 @@ docker compose exec db sh -c '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U s
 docker compose exec web php artisan migrate --seed
 docker compose exec web php artisan migrate:fresh --seed   # recria o banco com dados fictícios
 
-# Testes
-docker compose exec web php artisan test        # Pest
+# Testes (Pest). Usam o banco SEPARADO posobra_hub_teste, nunca o de desenvolvimento
+docker compose exec db sh -c '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -Q "CREATE DATABASE posobra_hub_teste"'   # só na 1ª vez
+docker compose exec web ./vendor/bin/pest
+
+# Formatar o código (Pint)
+docker compose exec web ./vendor/bin/pint
 docker compose exec servico-python pytest       # a partir da semana 4
 
 # Verificar o serviço Python

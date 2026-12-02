@@ -12,14 +12,9 @@ class EmpreendimentoFactory extends Factory
 
     public function definition(): array
     {
-        // Nomes inventados. unique() garante que os 5 empreendimentos não repitam nome.
-        $nomes = [
-            'Vista Verde', 'Parque dos Ipês', 'Jardim das Acácias', 'Bosque do Sabiá',
-            'Vale das Palmeiras', 'Mirante da Serra', 'Alameda dos Cedros', 'Recanto das Águas',
-        ];
-
         return [
-            'nome' => fake()->randomElement(['Residencial', 'Condomínio']).' '.fake()->unique()->randomElement($nomes),
+            // Nome de exemplo. O EmpreendimentoSeeder define nomes distintos para os 5 do banco de demonstração.
+            'nome' => fake()->randomElement(['Residencial', 'Condomínio']).' '.fake()->lastName(),
             'cidade' => fake()->city(),
             'uf' => fake()->stateAbbr(),
             'data_entrega' => fake()->dateTimeBetween('-5 years', '-6 months'),
