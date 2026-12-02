@@ -12,6 +12,7 @@ services:
       DB_PORT: 1433
       DB_DATABASE: ${DB_DATABASE:-posobra_hub}
       DB_USERNAME: sa
+      DB_TRUST_SERVER_CERTIFICATE: "true"   # só para desenvolvimento local
       DB_PASSWORD: ${MSSQL_SA_PASSWORD:?Defina MSSQL_SA_PASSWORD no arquivo .env}
     depends_on:
       db:

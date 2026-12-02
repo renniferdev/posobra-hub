@@ -25,6 +25,9 @@ docker compose up -d --build
 docker compose logs -f web
 docker compose down
 
+# Criar o banco (só na 1ª vez; o SQL Server sobe sem o banco da aplicação)
+docker compose exec db sh -c '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -Q "CREATE DATABASE posobra_hub"'
+
 # Laravel (dentro do container web)
 docker compose exec web php artisan migrate --seed
 docker compose exec web php artisan migrate:fresh --seed   # recria o banco com dados fictícios
