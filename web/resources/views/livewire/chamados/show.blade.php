@@ -61,16 +61,38 @@
             @can('atualizar', $chamado)
                 <x-ui.card titulo="Atualizar atendimento">
                     <form wire:submit="atualizar" class="space-y-4">
-                        <div class="grid gap-4 sm:grid-cols-3">
+                        <div class="grid gap-4 sm:grid-cols-2">
                             <div>
                                 <label for="novoStatus" class="{{ $rotulo }}">Status</label>
-                                <select id="novoStatus" wire:model="novoStatus" class="{{ $campo }}">
+                                <select id="novoStatus" wire:model.live="novoStatus" class="{{ $campo }}">
                                     @foreach ($statusLista as $s) <option value="{{ $s->value }}">{{ $s->rotulo() }}</option> @endforeach
                                 </select>
                                 @error('novoStatus') <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p> @enderror
                             </div>
-                            <div class="sm:col-span-2">
-                                <label for="observacao" class="{{ $rotulo }}">Observação <span class="font-normal text-slate-400">(opcional ao mudar o status)</span></label>
+                            <div>
+                                <label for="novaPrioridade" class="{{ $rotulo }}">Prioridade</label>
+                                <select id="novaPrioridade" wire:model.live="novaPrioridade" @disabled(! $podeAlterarPrioridade)
+                                        class="{{ $campo }} disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500">
+                                    @foreach ($prioridades as $p) <option value="{{ $p->value }}">{{ $p->rotulo() }}</option> @endforeach
+                                </select>
+                                @error('novaPrioridade') <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p> @enderror
+                            </div>
+                        </div>
+
+                        @if (! $podeAlterarPrioridade && $chamado->status->finalizado())
+                            <p class="text-xs text-slate-500">Chamado {{ mb_strtolower($chamado->status->rotulo()) }}: a prioridade só pode ser alterada pelo gestor ao reabri-lo.</p>
+                        @endif
+
+                        @if ($previaPrazo)
+                            <div class="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-900">
+                                <x-ui.icon nome="relogio" class="mt-0.5 size-4 shrink-0" />
+                                <p>Prazo do SLA: de <strong>{{ $chamado->prazo_sla_em->format('d/m/Y H:i') }}</strong> para <strong>{{ $previaPrazo->format('d/m/Y H:i') }}</strong>. Escreva o motivo na observação.</p>
+                            </div>
+                        @endif
+
+                        <div class="grid gap-4">
+                            <div>
+                                <label for="observacao" class="{{ $rotulo }}">Observação <span class="font-normal text-slate-400">(obrigatória ao mudar a prioridade)</span></label>
                                 <textarea id="observacao" wire:model="observacao" rows="2" maxlength="1000"
                                           placeholder="Ex.: Equipe esteve no local e fotografou o problema."
                                           class="{{ $campo }}"></textarea>
@@ -103,8 +125,12 @@
                                         {{ $registro->criado_em->translatedFormat('d/m/Y H:i') }}
                                     </time>
                                 </div>
-                                @if ($registro->observacao)
-                                    <p class="mt-0.5 text-sm text-slate-600">{{ $registro->observacao }}</p>
+                                @php([$resumo, $nota] = $registro->partes())
+                                @if ($resumo)
+                                    <p class="mt-0.5 text-sm text-slate-600">{{ $resumo }}</p>
+                                @endif
+                                @if ($nota)
+                                    <p class="mt-1.5 whitespace-pre-line rounded-md border-l-4 border-teal-500 bg-teal-50 px-3 py-2 text-sm font-medium text-teal-900">{{ $nota }}</p>
                                 @endif
                                 <p class="mt-0.5 text-xs text-slate-400">por {{ $registro->usuario?->name ?? 'usuário removido' }}</p>
                             </li>

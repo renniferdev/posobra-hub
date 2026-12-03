@@ -48,6 +48,12 @@ enum StatusChamado: string
         return in_array($this, [self::Aberto, self::EmAtendimento], true);
     }
 
+    /** Estado final: o chamado foi concluído ou cancelado e não deve mais ser alterado (só reaberto). */
+    public function finalizado(): bool
+    {
+        return ! $this->emAndamento();
+    }
+
     /** @return list<self> */
     public static function emAndamentoLista(): array
     {

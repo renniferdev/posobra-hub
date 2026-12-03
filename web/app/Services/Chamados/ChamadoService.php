@@ -71,6 +71,35 @@ class ChamadoService
         });
     }
 
+    /**
+     * Troca a prioridade e recalcula o prazo do SLA a partir da ABERTURA do chamado (mesma regra de sempre:
+     * horas da categoria x multiplicador da nova prioridade). Registra no histórico o que mudou e a observação.
+     *
+     * @return array{de: CarbonInterface, para: CarbonInterface} prazo antigo e novo
+     */
+    public function alterarPrioridade(Chamado $chamado, PrioridadeChamado $nova, User $autor, string $observacao): array
+    {
+        $anterior = $chamado->prioridade;
+        $prazoAntigo = $chamado->prazo_sla_em;
+        $prazoNovo = $this->sla->prazo($chamado->aberto_em, $chamado->categoria, $nova);
+
+        if ($anterior === $nova) {
+            return ['de' => $prazoAntigo, 'para' => $prazoAntigo];
+        }
+
+        DB::transaction(function () use ($chamado, $nova, $autor, $observacao, $anterior, $prazoAntigo, $prazoNovo) {
+            $chamado->update(['prioridade' => $nova, 'prazo_sla_em' => $prazoNovo]);
+
+            // Linha 1 = o que mudou (resumo); linha 2 em diante = observação de quem alterou (ver HistoricoChamado::partes()).
+            $resumo = 'Prioridade alterada: '.mb_strtolower($anterior->rotulo()).' → '.mb_strtolower($nova->rotulo())
+                .'. Prazo recalculado: de '.$prazoAntigo->format('d/m/Y H:i').' para '.$prazoNovo->format('d/m/Y H:i').'.';
+
+            $this->registrar($chamado, $autor, 'mudanca_prioridade', $resumo.PHP_EOL.trim($observacao));
+        });
+
+        return ['de' => $prazoAntigo, 'para' => $prazoNovo];
+    }
+
     public function atribuirEquipe(Chamado $chamado, ?Equipe $equipe, User $autor): void
     {
         DB::transaction(function () use ($chamado, $equipe, $autor) {
