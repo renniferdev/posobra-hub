@@ -1,6 +1,6 @@
 # PósObra Hub — Regras do projeto
 
-Projeto **fictício de portfólio** (empresa fictícia: Prumo Habitar Engenharia). A arquitetura completa está em `docs/Arquitetura_PosObra_Hub.md`. Leia esse arquivo antes de mudar o modelo de dados ou criar módulos.
+Projeto **fictício de portfólio** (empresa fictícia: Prumo Habitar Engenharia). A arquitetura completa está em `docs/ARQUITETURA.md`. Leia esse arquivo antes de mudar o modelo de dados ou criar módulos.
 
 ## Stack
 

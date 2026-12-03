@@ -1,0 +1,106 @@
+# Roteiro de teste manual
+
+Passo a passo para testar o PósObra Hub por perfil, com o resultado esperado em cada passo. Os dados são fictícios.
+
+**Endereço:** `http://localhost:8080` (local) ou o link da demo, quando existir. Na demo online, o primeiro acesso pode levar cerca de 1 minuto.
+
+| Perfil | E-mail | Senha |
+|---|---|---|
+| Gestor | `gestor@demo.test` | `demo1234` |
+| Atendente | `atendente@demo.test` | `demo1234` |
+| Técnico (Equipe Horizonte) | `tecnico@demo.test` | `demo1234` |
+
+Os nomes de chamados, clientes e datas mudam a cada `migrate:fresh --seed`. Os resultados esperados abaixo não dependem deles.
+
+---
+
+## 1. Login
+
+| # | Passo | Resultado esperado |
+|---|---|---|
+| 1.1 | Abra `/login` | Tela dividida, com o formulário e os botões "Gestor", "Atendente" e "Técnico" |
+| 1.2 | Clique em "Gestor" | E-mail e senha são preenchidos |
+| 1.3 | Clique no ícone do olho no campo Senha | A senha aparece em texto. Outro clique oculta de novo |
+| 1.4 | Digite uma senha errada e clique em "Entrar" | Mensagem de erro de credenciais. Você continua no login |
+| 1.5 | Entre com a senha correta | Redireciona para `/painel`. O cabeçalho mostra o nome e o perfil |
+| 1.6 | Logado, abra `/login` | Redireciona para `/painel` |
+
+## 2. Gestor (`gestor@demo.test`)
+
+| # | Passo | Resultado esperado |
+|---|---|---|
+| 2.1 | Abra o **Painel** | Quatro indicadores (abertos, vencidos, concluídos nos últimos 30 dias, tempo médio), quatro gráficos (status, semana, categoria, empreendimento) e a lista "vencendo nas próximas 24 h" |
+| 2.2 | Clique em **Chamados** | Lista paginada com selos de status e prioridade e a indicação de SLA em cada linha |
+| 2.3 | Digite uma palavra (por exemplo `infiltração`) na busca | A lista filtra enquanto você digita, e a URL guarda o filtro |
+| 2.4 | Escolha uma categoria e um empreendimento nos filtros | A lista mostra só os chamados que atendem aos dois |
+| 2.5 | Marque "Somente vencidos no SLA" e escolha a prioridade "Urgente" | Só chamados vencidos e urgentes. Sem resultado, aparece "Nenhum chamado encontrado" |
+| 2.6 | Troque de página na paginação | Texto em português ("Mostrando ... de ...") |
+| 2.7 | Abra um chamado | Detalhe com selos, prazo do SLA, histórico, formulário de status e observação, atribuição de equipe e vistorias |
+| 2.8 | Abra **Empreendimentos** e **Clientes** | Listas com busca e paginação |
+
+## 3. Atendente (`atendente@demo.test`)
+
+| # | Passo | Resultado esperado |
+|---|---|---|
+| 3.1 | Clique em **Novo chamado** | Formulário com empreendimento, unidade e descrição |
+| 3.2 | Escolha um empreendimento | A lista de unidades é carregada. Ao escolher uma unidade, aparecem os dados do cliente |
+| 3.3 | Descreva `vazamento na pia` | Aparece a sugestão automática: categoria **Hidráulica**, prioridade **Urgente**, com as palavras encontradas |
+| 3.4 | Veja o prazo abaixo dos campos | "Prazo do SLA: 12 horas", com a data de vencimento (24 h da categoria × 0,5) |
+| 3.5 | Mude a prioridade para "Baixa" | O prazo passa a 36 horas (24 × 1,5) |
+| 3.6 | Clique em **Abrir chamado** | Abre o detalhe do novo chamado, com aviso de sucesso e um registro no histórico |
+| 3.7 | No detalhe, escolha o status "Em atendimento", escreva uma observação e clique em "Salvar atualização" | Aviso de sucesso. O histórico ganha uma linha com a mudança de status e a observação |
+| 3.8 | Em "Atribuir equipe", escolha **Equipe Horizonte** e salve | Aviso de sucesso e novo registro no histórico |
+| 3.9 | Em um chamado em andamento, mude só a **prioridade** (por exemplo, para "Urgente") | Aparece o aviso amarelo: "Prazo do SLA: de ... para ...". O prazo novo é contado a partir da abertura do chamado |
+| 3.10 | Clique em "Salvar atualização" sem escrever observação | Erro: "Explique o motivo da mudança de prioridade (mínimo de 3 caracteres)". Nada é gravado |
+| 3.11 | Escreva uma observação (3 caracteres ou mais) e salve | Aviso: "Prioridade alterada para Urgente. Prazo recalculado: de ... para ...". O selo e o prazo do SLA mudam |
+| 3.12 | Veja o histórico | Item "Prioridade alterada: média → urgente" com o prazo antigo e o novo, a observação em um bloco destacado, o usuário e a data |
+| 3.13 | Tente salvar a atualização sem mudar o status e sem observação | Erro de validação pedindo uma observação |
+
+## 4. Técnico (`tecnico@demo.test`, Equipe Horizonte)
+
+| # | Passo | Resultado esperado |
+|---|---|---|
+| 4.1 | Abra o **Painel** | Indicadores e gráficos só com os chamados da Equipe Horizonte |
+| 4.2 | Abra **Chamados** | Só chamados da Equipe Horizonte. Nenhum chamado sem equipe ou de outra equipe |
+| 4.3 | Procure na busca o texto de um chamado de outra equipe | Não aparece. A busca também respeita a equipe |
+| 4.4 | Abra um chamado da lista | Detalhe com o formulário "Atualizar atendimento". Não há o bloco "Atribuir equipe" |
+| 4.5 | Mude o status e registre uma observação | Salva com aviso de sucesso e entra no histórico |
+| 4.5b | Mude a prioridade com uma observação | Também permitido para o chamado da própria equipe, com recálculo do SLA e registro no histórico |
+| 4.6 | Abra `/clientes` | **403** (proibido) |
+| 4.7 | Abra `/empreendimentos` | **403** |
+| 4.8 | Abra `/chamados/novo` | **403** |
+| 4.9 | Abra `/chamados/{id}` de um chamado de outra equipe (troque o número na URL) | **403** |
+
+## 5. Chamados concluídos ou cancelados (prioridade)
+
+| # | Passo | Resultado esperado |
+|---|---|---|
+| 5.1 | Como atendente ou técnico, abra um chamado **Concluído** (filtre por status) | O select de Prioridade está desabilitado, com o aviso "a prioridade só pode ser alterada pelo gestor ao reabri-lo" |
+| 5.2 | Como gestor, abra o mesmo chamado | O select de Prioridade também está desabilitado |
+| 5.3 | Como gestor, mude o Status para "Aberto" | O select de Prioridade é habilitado (reabertura) |
+| 5.4 | Mude a prioridade, escreva uma observação e salve | O chamado volta a "Aberto", a prioridade muda e o prazo é recalculado. O histórico mostra as duas mudanças |
+
+## 6. Sessão e visitante
+
+| # | Passo | Resultado esperado |
+|---|---|---|
+| 6.1 | Clique em **Sair** | Volta para `/login` |
+| 6.2 | Sem estar logado, abra `/painel` ou `/chamados` | Redireciona para `/login` |
+
+## 7. Tela pequena
+
+| # | Passo | Resultado esperado |
+|---|---|---|
+| 7.1 | Reduza a largura da janela (ou use o modo dispositivo, F12) | O menu lateral some e aparece o botão de menu |
+| 7.2 | Toque no botão de menu | O menu abre como gaveta e fecha ao tocar fora |
+| 7.3 | Abra **Chamados** | A lista vira cartões, sem rolagem horizontal |
+
+---
+
+## Testes automatizados
+
+```powershell
+docker compose exec web ./vendor/bin/pest
+```
+
+Resultado esperado: 141 testes passando. Eles usam o banco `posobra_hub_teste` e não mexem nos dados de demonstração.
