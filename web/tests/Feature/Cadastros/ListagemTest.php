@@ -64,5 +64,5 @@ it('volta para a página 1 ao mudar a busca', function () {
 it('avisa quando a busca não encontra nada', function () {
     Livewire::test(ClientesIndex::class)
         ->set('busca', 'nao-existe-zzz')
-        ->assertSee('Nenhum cliente encontrado.');
+        ->assertSee('Nenhum cliente encontrado');
 });

@@ -23,8 +23,8 @@
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>
-        <!-- force="true": sem isso, as variáveis do Docker (banco de desenvolvimento) venceriam
-             e o RefreshDatabase APAGARIA os dados de desenvolvimento. Os testes usam um banco próprio. -->
+        <!-- ATENÇÃO: as variáveis do Docker (DB_DATABASE=posobra_hub) vencem este arquivo, mesmo com force="true".
+             A proteção de verdade está em tests/TestCase.php, que impõe o banco posobra_hub_teste por código. -->
         <env name="DB_CONNECTION" value="sqlsrv" force="true"/>
         <env name="DB_DATABASE" value="posobra_hub_teste" force="true"/>
         <env name="DB_URL" value=""/>

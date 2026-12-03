@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             UsuarioSeeder::class,
             EmpreendimentoSeeder::class,
             ClienteSeeder::class,
+            ChamadoSeeder::class,
         ]);
     }
 }

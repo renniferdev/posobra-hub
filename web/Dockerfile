@@ -31,4 +31,11 @@ RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
     && apt-get install -y --no-install-recommends nodejs \
     && rm -rf /var/lib/apt/lists/*
 
+# OPcache (cache de código) e ajustes de desempenho; script que instala o vendor/ se faltar
+RUN docker-php-ext-install opcache
+COPY docker/php.ini /usr/local/etc/php/conf.d/zz-app.ini
+COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh
+
 WORKDIR /var/www/html
+CMD ["entrypoint.sh"]

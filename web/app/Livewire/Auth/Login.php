@@ -6,10 +6,12 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
 
 #[Layout('components.layouts.app')]
+#[Title('Entrar')]
 class Login extends Component
 {
     #[Validate('required|email', message: [
@@ -22,6 +24,15 @@ class Login extends Component
     public string $password = '';
 
     public bool $lembrar = false;
+
+    /** Atalho da demonstração: preenche o formulário com um dos usuários fictícios. */
+    public function preencher(string $email): void
+    {
+        abort_unless(config('app.demo'), 404);
+
+        $this->email = $email;
+        $this->password = 'demo1234';
+    }
 
     public function entrar()
     {

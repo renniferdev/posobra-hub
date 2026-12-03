@@ -6,6 +6,8 @@ services:
       - "8080:80"
     volumes:
       - ./web:/var/www/html
+      # vendor/ em volume do Docker (e não no disco do Windows): leitura muito mais rápida.
+      - web_vendor:/var/www/html/vendor
     environment:
       DB_CONNECTION: sqlsrv
       DB_HOST: db
@@ -47,3 +49,4 @@ services:
 
 volumes:
   sqlserver_dados:
+  web_vendor:

@@ -14,6 +14,11 @@ class Unidade extends Model
 
     protected $table = 'unidades';
 
+    protected function casts(): array
+    {
+        return ['empreendimento_id' => 'integer', 'cliente_id' => 'integer'];
+    }
+
     /** A unidade pertence a um empreendimento. */
     public function empreendimento(): BelongsTo
     {

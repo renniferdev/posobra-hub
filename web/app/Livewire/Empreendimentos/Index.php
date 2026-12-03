@@ -4,11 +4,13 @@ namespace App\Livewire\Empreendimentos;
 
 use App\Models\Empreendimento;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
 #[Layout('components.layouts.app')]
+#[Title('Empreendimentos')]
 class Index extends Component
 {
     // Traz a paginação do Livewire: troca de página sem recarregar a tela.

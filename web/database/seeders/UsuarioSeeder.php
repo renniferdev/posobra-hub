@@ -28,13 +28,22 @@ class UsuarioSeeder extends Seeder
             'perfil' => Perfil::Atendente,
         ]);
 
-        // O técnico pertence a uma equipe (a primeira criada pelo EquipeSeeder).
-        User::create([
-            'name' => 'Tiago Tecnico',
-            'email' => 'tecnico@demo.test',
-            'password' => $senha,
-            'perfil' => Perfil::Tecnico,
-            'equipe_id' => Equipe::first()->id,
-        ]);
+        // Um técnico por equipe. O principal (tecnico@demo.test) é da primeira equipe.
+        $equipes = Equipe::orderBy('id')->get();
+        $tecnicos = [
+            ['Tiago Tecnico', 'tecnico@demo.test'],
+            ['Taina Tecnica', 'tecnico2@demo.test'],
+            ['Tomas Tecnico', 'tecnico3@demo.test'],
+        ];
+
+        foreach ($tecnicos as $i => [$nome, $email]) {
+            User::create([
+                'name' => $nome,
+                'email' => $email,
+                'password' => $senha,
+                'perfil' => Perfil::Tecnico,
+                'equipe_id' => $equipes[$i]->id,
+            ]);
+        }
     }
 }

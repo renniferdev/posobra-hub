@@ -1,8 +1,12 @@
 <?php
 
 use App\Livewire\Auth\Login;
+use App\Livewire\Chamados\Create as ChamadosCreate;
+use App\Livewire\Chamados\Index as ChamadosIndex;
+use App\Livewire\Chamados\Show as ChamadosShow;
 use App\Livewire\Clientes\Index as ClientesIndex;
 use App\Livewire\Empreendimentos\Index as EmpreendimentosIndex;
+use App\Livewire\Painel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -15,7 +19,13 @@ Route::get('/login', Login::class)->middleware('guest')->name('login');
 
 // Rotas que exigem login.
 Route::middleware('auth')->group(function () {
-    Route::view('/painel', 'painel')->name('painel');
+    Route::get('/painel', Painel::class)->name('painel');
+
+    // Chamados. A regra de "quem vê o quê" está na ChamadoPolicy e no escopo Chamado::visiveisPara().
+    Route::get('/chamados', ChamadosIndex::class)->name('chamados.index');
+    // "/chamados/novo" precisa vir ANTES de "/chamados/{chamado}", senão "novo" seria tratado como id.
+    Route::get('/chamados/novo', ChamadosCreate::class)->middleware('perfil:gestor,atendente')->name('chamados.create');
+    Route::get('/chamados/{chamado}', ChamadosShow::class)->name('chamados.show');
 
     // Cadastros: só gestor e atendente. O técnico está logado, mas recebe 403 (proibido).
     Route::middleware('perfil:gestor,atendente')->group(function () {

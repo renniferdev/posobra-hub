@@ -65,7 +65,13 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    'timezone' => env('APP_TIMEZONE', 'America/Sao_Paulo'),
+
+    /*
+    | Modo demonstração: mostra, na tela de login, atalhos para os usuários fictícios.
+    | Deixe false (ou ausente) em qualquer ambiente com dados reais.
+    */
+    'demo' => (bool) env('APP_DEMO', false),
 
     /*
     |--------------------------------------------------------------------------
