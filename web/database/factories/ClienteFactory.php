@@ -18,7 +18,8 @@ class ClienteFactory extends Factory
             'cpf' => fake()->unique()->cpf(false),
             // safeEmail usa domínios reservados para exemplos (example.org etc.): nunca e-mail real.
             'email' => fake()->unique()->safeEmail(),
-            'telefone' => fake()->cellphone(false),
+            // Celular com DDD (11 dígitos). A máscara (31) 91234-5678 é só de exibição.
+            'telefone' => fake()->numberBetween(11, 99).'9'.fake()->numerify('########'),
         ];
     }
 }
