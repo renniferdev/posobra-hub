@@ -1,0 +1,56 @@
+# Testa as imagens de PRODUÇÃO na sua máquina, com um PostgreSQL descartável (simula o Neon).
+# Não é usado no Render. Uso (PowerShell, na raiz do repositório):
+#
+#   $env:APP_KEY = (docker compose exec web php artisan key:generate --show)
+#   docker compose -f docker-compose.prod-teste.yml up --build
+#
+# Abra http://localhost:8081. Para apagar tudo no fim: docker compose -f docker-compose.prod-teste.yml down -v
+name: posobra-prod-teste
+
+services:
+  web-prod:
+    build:
+      context: ./web
+      dockerfile: Dockerfile.prod
+    ports:
+      - "8081:10000"
+    environment:
+      PORT: "10000"
+      APP_KEY: ${APP_KEY:?Defina APP_KEY (veja o comentário no topo deste arquivo)}
+      APP_URL: http://localhost:8081
+      APP_ENV: production
+      APP_DEBUG: "false"
+      SESSION_SECURE_COOKIE: "false"       # só aqui, porque o teste local é http; no Render é true
+      DEMO_MODE: "true"
+      CLASSIFICADOR: python
+      SERVICO_PYTHON_URL: http://python-prod:8000
+      DB_CONNECTION: pgsql
+      DB_HOST: pg
+      DB_PORT: "5432"
+      DB_DATABASE: posobra_hub
+      DB_USERNAME: postgres
+      DB_SSLMODE: disable                  # o Postgres descartável não tem SSL; no Neon use "require"
+    depends_on:
+      pg:
+        condition: service_healthy
+
+  python-prod:
+    build:
+      context: ./servico-python
+      dockerfile: Dockerfile.prod
+    ports:
+      - "8001:8000"
+
+  # PostgreSQL só para este teste. "trust" = sem senha, e a porta só é aberta no seu computador.
+  pg:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: posobra_hub
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d posobra_hub"]
+      interval: 5s
+      timeout: 3s
+      retries: 10

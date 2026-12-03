@@ -37,5 +37,10 @@ COPY docker/php.ini /usr/local/etc/php/conf.d/zz-app.ini
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
 
+# Driver do PostgreSQL (pdo_pgsql): a demo online usa PostgreSQL, e assim dá para rodar os testes nele também.
+RUN apt-get update && apt-get install -y --no-install-recommends libpq-dev \
+    && docker-php-ext-install pdo_pgsql \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /var/www/html
 CMD ["entrypoint.sh"]

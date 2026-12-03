@@ -41,6 +41,14 @@ class Login extends Component
         // Limite de tentativas por e-mail + IP, para dificultar tentativa e erro de senha.
         $chave = Str::lower($this->email).'|'.request()->ip();
 
+        // Na demo pública há também um limite por IP, para não dar para varrer e-mails trocando o campo.
+        $chaveIp = 'login-ip|'.request()->ip();
+        if (config('app.demo') && RateLimiter::tooManyAttempts($chaveIp, (int) config('demo.limite_logins_por_ip'))) {
+            $this->addError('email', 'Muitas tentativas de login deste endereço. Tente de novo em '.RateLimiter::availableIn($chaveIp).' segundos.');
+
+            return;
+        }
+
         if (RateLimiter::tooManyAttempts($chave, 5)) {
             $segundos = RateLimiter::availableIn($chave);
             $this->addError('email', "Muitas tentativas. Tente de novo em {$segundos} segundos.");
@@ -48,9 +56,16 @@ class Login extends Component
             return;
         }
 
-        if (! Auth::attempt(['email' => $this->email, 'password' => $this->password], $this->lembrar)) {
+        // "ativo" => true: usuário desativado nunca entra, mesmo com a senha certa.
+        if (! Auth::attempt(['email' => $this->email, 'password' => $this->password, 'ativo' => true], $this->lembrar)) {
             RateLimiter::hit($chave);
-            $this->addError('email', 'E-mail ou senha incorretos.');
+            RateLimiter::hit($chaveIp, 600);
+
+            // Só revela que a conta está desativada para quem acertou a senha (não ajuda a descobrir contas).
+            $mensagem = Auth::validate(['email' => $this->email, 'password' => $this->password]) === false
+                ? 'E-mail ou senha incorretos.'
+                : 'Este usuário está desativado. Procure um gestor.';
+            $this->addError('email', $mensagem);
 
             return;
         }

@@ -12,7 +12,7 @@ use App\Models\HistoricoChamado;
 use App\Models\Unidade;
 use App\Models\User;
 use App\Models\Vistoria;
-use App\Services\Classificacao\ClassificadorDeChamados;
+use App\Services\Classificacao\ClassificadorPorPalavrasChave;
 use App\Services\Sla\CalculadoraSla;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
@@ -111,7 +111,8 @@ class ChamadoSeeder extends Seeder
     public function run(): void
     {
         $sla = app(CalculadoraSla::class);
-        $classificador = app(ClassificadorDeChamados::class);
+        // Sempre o classificador em PHP: o seed não pode depender de rede nem do serviço Python (que pode estar dormindo).
+        $classificador = app(ClassificadorPorPalavrasChave::class);
 
         $categorias = Categoria::all()->keyBy('nome');
         $equipes = Equipe::orderBy('id')->get();

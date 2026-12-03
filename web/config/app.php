@@ -68,10 +68,11 @@ return [
     'timezone' => env('APP_TIMEZONE', 'America/Sao_Paulo'),
 
     /*
-    | Modo demonstração: mostra, na tela de login, atalhos para os usuários fictícios.
+    | Modo demonstração (variável DEMO_MODE): faixa de aviso, atalhos de login para os usuários fictícios,
+    | usuários de demonstração protegidos, limites e rate limit. APP_DEMO é o nome antigo e ainda funciona.
     | Deixe false (ou ausente) em qualquer ambiente com dados reais.
     */
-    'demo' => (bool) env('APP_DEMO', false),
+    'demo' => (bool) env('DEMO_MODE', env('APP_DEMO', false)),
 
     /*
     |--------------------------------------------------------------------------

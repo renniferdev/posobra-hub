@@ -11,3 +11,12 @@
         </button>
     </div>
 @endif
+
+{{-- Aviso de erro de regra de negócio (session()->now('erro', '...')) --}}
+@if (session('erro'))
+    <div wire:key="erro-{{ uniqid() }}" role="alert"
+         class="flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <x-ui.icon nome="alerta" class="mt-0.5 size-4 shrink-0" />
+        <p class="flex-1">{{ session('erro') }}</p>
+    </div>
+@endif

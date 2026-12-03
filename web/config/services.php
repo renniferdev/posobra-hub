@@ -14,6 +14,16 @@ return [
     |
     */
 
+    /*
+    | Classificação de chamados. CLASSIFICADOR=palavras usa só o PHP; CLASSIFICADOR=python chama o serviço
+    | Python (SERVICO_PYTHON_URL) com tempo limite curto e, se ele falhar ou estiver dormindo, cai no PHP.
+    */
+    'classificador' => [
+        'driver' => env('CLASSIFICADOR', 'palavras'),
+        'url' => env('SERVICO_PYTHON_URL', 'http://servico-python:8000'),
+        'timeout' => (float) env('SERVICO_PYTHON_TIMEOUT', 2),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

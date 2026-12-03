@@ -31,6 +31,8 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'perfil' => Perfil::Atendente,
+            'ativo' => true,
+            'deve_trocar_senha' => false,
             'remember_token' => Str::random(10),
         ];
     }
@@ -49,6 +51,16 @@ class UserFactory extends Factory
     public function tecnico(): static
     {
         return $this->state(['perfil' => Perfil::Tecnico]);
+    }
+
+    public function desativado(): static
+    {
+        return $this->state(['ativo' => false, 'desativado_em' => now(), 'motivo_desativacao' => 'Desligamento']);
+    }
+
+    public function trocarSenha(): static
+    {
+        return $this->state(['deve_trocar_senha' => true]);
     }
 
     /**

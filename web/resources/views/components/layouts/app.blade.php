@@ -9,7 +9,14 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-full bg-slate-100 font-sans text-slate-800 antialiased">
-@auth
+{{-- Faixa discreta do modo demo (DEMO_MODE=true) --}}
+@if (config('app.demo'))
+    <div class="bg-amber-100 px-4 py-1.5 text-center text-xs font-medium text-amber-900" role="note" data-demo-banner>
+        Ambiente de demonstração com dados fictícios
+    </div>
+@endif
+{{-- Quem ainda precisa trocar a senha provisória vê só a tela de troca, sem menu --}}
+@if (auth()->check() && ! auth()->user()->deve_trocar_senha)
     @php
         $usuario = auth()->user();
         $iniciais = collect(explode(' ', $usuario->name))->filter()->take(2)->map(fn ($p) => mb_substr($p, 0, 1))->join('');
@@ -21,6 +28,9 @@
         }
         $cadastros = $usuario->temPerfil(\App\Enums\Perfil::Gestor, \App\Enums\Perfil::Atendente)
             ? [['Empreendimentos', '/empreendimentos', 'predio', 'empreendimentos.*'], ['Clientes', '/clientes', 'usuarios', 'clientes.*']]
+            : [];
+        $administracao = $usuario->can('viewAny', \App\Models\User::class)
+            ? [['Usuários', '/usuarios', 'escudo', 'usuarios.*']]
             : [];
     @endphp
 
@@ -57,6 +67,20 @@
                 @if ($cadastros)
                     <p class="px-3 pb-1 pt-5 text-xs font-semibold uppercase tracking-wider text-slate-500">Cadastros</p>
                     @foreach ($cadastros as [$rotulo, $url, $icone, $rota])
+                        <a href="{{ $url }}" wire:navigate
+                           @class([
+                               'flex items-center gap-3 rounded-lg px-3 py-2 font-medium transition',
+                               'bg-slate-800 text-white' => request()->routeIs($rota),
+                               'hover:bg-slate-800/60 hover:text-white' => ! request()->routeIs($rota),
+                           ])>
+                            <x-ui.icon :nome="$icone" class="size-4.5" /> {{ $rotulo }}
+                        </a>
+                    @endforeach
+                @endif
+
+                @if ($administracao)
+                    <p class="px-3 pb-1 pt-5 text-xs font-semibold uppercase tracking-wider text-slate-500">Administração</p>
+                    @foreach ($administracao as [$rotulo, $url, $icone, $rota])
                         <a href="{{ $url }}" wire:navigate
                            @class([
                                'flex items-center gap-3 rounded-lg px-3 py-2 font-medium transition',
@@ -110,8 +134,8 @@
         </div>
     </div>
 @else
-    {{-- Visitante (tela de login): sem menu --}}
+    {{-- Visitante (tela de login) ou troca de senha obrigatória: sem menu --}}
     {{ $slot }}
-@endauth
+@endif
 </body>
 </html>

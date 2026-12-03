@@ -1,0 +1,70 @@
+# Blueprint do Render: cria os dois serviços da demo online a partir deste repositório.
+# Valores com "sync: false" NÃO ficam no repositório: o Render pede para você digitar no painel.
+# Passo a passo completo: docs/DEPLOY.md
+services:
+  # Aplicação Laravel (Docker) -----------------------------------------------------------------------------
+  - type: web
+    name: posobra-hub
+    runtime: docker
+    plan: free
+    dockerfilePath: ./web/Dockerfile.prod
+    dockerContext: ./web
+    healthCheckPath: /up
+    autoDeploy: true
+    envVars:
+      # Segredos e valores que dependem da sua conta (digitar no painel):
+      - key: APP_KEY            # gere com: php artisan key:generate --show   (exemplo: base64:xxxxxxxx...)
+        sync: false
+      - key: APP_URL            # exemplo: https://posobra-hub.onrender.com
+        sync: false
+      - key: DB_URL             # string de conexão do Neon, exemplo: postgresql://usuario:senha@host/banco?sslmode=require
+        sync: false
+      - key: SERVICO_PYTHON_URL # exemplo: https://posobra-python.onrender.com
+        sync: false
+      # Valores fixos, sem segredo:
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_NAME
+        value: PósObra Hub
+      - key: APP_LOCALE
+        value: pt_BR
+      - key: APP_FAKER_LOCALE
+        value: pt_BR
+      - key: APP_TIMEZONE
+        value: America/Sao_Paulo
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_SSLMODE
+        value: require
+      - key: SESSION_DRIVER
+        value: database
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: sync
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: LOG_LEVEL
+        value: info
+      - key: DEMO_MODE
+        value: "true"
+      - key: DEMO_LIMITE_USUARIOS
+        value: "20"
+      - key: CLASSIFICADOR
+        value: python
+      - key: SERVICO_PYTHON_TIMEOUT
+        value: "2"
+
+  # Serviço Python / FastAPI (Docker) ------------------------------------------------------------------------
+  - type: web
+    name: posobra-python
+    runtime: docker
+    plan: free
+    dockerfilePath: ./servico-python/Dockerfile.prod
+    dockerContext: ./servico-python
+    healthCheckPath: /saude
+    autoDeploy: true

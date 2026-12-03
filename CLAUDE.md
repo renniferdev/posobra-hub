@@ -48,7 +48,7 @@ docker compose exec servico-python pytest
 ```
 
 Endereços: sistema em `http://localhost:8080`, serviço Python em `http://localhost:8000`.
-Usuários de demonstração (`APP_DEMO=true`): `gestor@demo.test`, `atendente@demo.test`, `tecnico@demo.test` (equipe Horizonte), senha `demo1234`.
+Usuários de demonstração (`DEMO_MODE=true`): `gestor@demo.test`, `atendente@demo.test`, `tecnico@demo.test` (equipe Horizonte), senha `demo1234`.
 
 ## Organização do código (`web/app/`)
 
@@ -59,6 +59,9 @@ Usuários de demonstração (`APP_DEMO=true`): `gestor@demo.test`, `atendente@de
 - `Services/Classificacao/`: `ClassificadorDeChamados` (interface) e `ClassificadorPorPalavrasChave` (v1). Para usar o serviço Python, criar outra implementação e trocar o `bind` no `AppServiceProvider`.
 - `Services/Painel/Indicadores`: todas as consultas do painel (agrupamentos no banco, SQL padrão).
 - `Policies/`: `ChamadoPolicy`, `ClientePolicy`, `EmpreendimentoPolicy`, `UnidadePolicy`. Cadastros nunca são apagados: usam a coluna `ativo` (desativar/reativar). CPF e telefone ficam só com dígitos no banco. `Rules/Cpf` valida o CPF.
+- `Services/Usuarios/UsuarioService`: criar, editar, redefinir senha, desativar e reativar usuários (regras de segurança e auditoria na mesma transação). `UserPolicy` restringe ao gestor. Senha: `Support/RegrasDeSenha` (mínimo 8, letras e números); telas de senha usam `<x-ui.senha>` (com olho).
+- Modo demo: `DEMO_MODE` (o antigo `DEMO_MODE` ainda vale) + `config/demo.php` (usuários protegidos, limite de criação, rate limit por IP em `/livewire/update` e no login); faixa de aviso no layout; `php artisan demo:resetar`.
+- Produção (demo online): `web/Dockerfile.prod` + `docker/entrypoint.prod.sh` (roda `banco:preparar`: migrate e, com banco vazio e DEMO_MODE, o seed), `servico-python/Dockerfile.prod`, `render.yaml`, `docs/DEPLOY.md`. Banco de produção: PostgreSQL (Neon, `DB_URL` + `DB_SSLMODE=require`). `CLASSIFICADOR=python` usa `ClassificadorHttp` (timeout curto) com plano B no `ClassificadorPorPalavrasChave`. O seed sempre usa o classificador PHP.
 - `Policies/ChamadoPolicy` e escopo `Chamado::visiveisPara($usuario)`: regras por perfil. O técnico só vê chamados da sua equipe.
 - `Livewire/`: uma classe por tela, com a view em `resources/views/livewire/`. Componentes visuais reutilizáveis em `resources/views/components/ui/`.
 
@@ -76,7 +79,7 @@ Usuários de demonstração (`APP_DEMO=true`): `gestor@demo.test`, `atendente@de
 
 - **Dados sempre fictícios.** Use Faker (seeders e factories). Nunca use dados reais de pessoas ou empresas, nem marcas de empresas reais. CPFs, e-mails e telefones são gerados.
 - **Nunca commitar `.env`, senhas ou chaves.** Só o `.env.example`, sem segredos. Confira o `.gitignore` antes de qualquer commit.
-- Senhas de demonstração são fictícias e documentadas só no README. Em produção seriam outras. `APP_DEMO` deve ficar `false` em ambiente com dados reais.
+- Senhas de demonstração são fictícias e documentadas só no README. Em produção seriam outras. `DEMO_MODE` deve ficar `false` em ambiente com dados reais.
 - O SQL Server só aceita senha forte para o `sa`. Ela vem do `.env`, nunca escrita no `docker-compose.yml`.
 - `DB_TRUST_SERVER_CERTIFICATE=true` é só para desenvolvimento local (certificado autoassinado do container).
 

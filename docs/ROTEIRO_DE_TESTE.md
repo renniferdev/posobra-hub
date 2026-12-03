@@ -21,6 +21,8 @@ Os nomes de chamados, clientes e datas mudam a cada `migrate:fresh --seed`. Os r
 | 1.1 | Abra `/login` | Tela dividida, com o formulário e os botões "Gestor", "Atendente" e "Técnico" |
 | 1.2 | Clique em "Gestor" | E-mail e senha são preenchidos |
 | 1.3 | Clique no ícone do olho no campo Senha | A senha aparece em texto. Outro clique oculta de novo |
+| 1.3b | Veja a caixa "Manter conectado" | Vem desmarcada. Marcada, a sessão é lembrada pelo navegador |
+| 1.3c | Olhe o topo da página (com `DEMO_MODE=true`) | Faixa amarela: "Ambiente de demonstração com dados fictícios" |
 | 1.4 | Digite uma senha errada e clique em "Entrar" | Mensagem de erro de credenciais. Você continua no login |
 | 1.5 | Entre com a senha correta | Redireciona para `/painel`. O cabeçalho mostra o nome e o perfil |
 | 1.6 | Logado, abra `/login` | Redireciona para `/painel` |
@@ -52,6 +54,34 @@ Os nomes de chamados, clientes e datas mudam a cada `migrate:fresh --seed`. Os r
 | 2.21 | Clique em **Editar** na unidade e troque o cliente dono | A unidade passa a mostrar o novo cliente |
 | 2.22 | Desative uma unidade que tenha chamados e abra **Novo chamado** | A unidade não aparece nas opções. O chamado antigo continua abrindo normalmente em **Chamados** |
 | 2.23 | Desative um empreendimento e abra **Novo chamado** | O empreendimento não aparece na lista. O filtro de empreendimento em **Chamados** ainda o mostra (histórico) |
+
+### Gestão de usuários (gestor)
+
+| # | Passo | Resultado esperado |
+|---|---|---|
+| 2.24 | No menu, abra **Administração > Usuários** | Lista com busca por nome ou e-mail, filtros de perfil, equipe e situação, e paginação. Seu nome aparece com "(você)" e sem o botão Desativar |
+| 2.25 | Filtre por perfil "Técnico" e por situação "Somente desativados" | A lista acompanha os filtros |
+| 2.26 | Clique em **Novo usuário**, escolha o perfil "Técnico" e salve sem equipe | Erro "Escolha a equipe do técnico." |
+| 2.27 | Preencha nome, e-mail e equipe e clique em **Gerar senha** | Os dois campos de senha são preenchidos e ficam visíveis para você copiar. O olho mostra ou oculta |
+| 2.28 | Digite uma senha como `abc` e salve | Erros em português: mínimo de 8 caracteres, letras e números, e confirmação igual |
+| 2.29 | Salve o usuário | Aviso de sucesso e volta para a lista. A senha nunca mais é exibida |
+| 2.30 | Tente criar outro usuário com o mesmo e-mail | Erro "Já existe um usuário com este e-mail." |
+| 2.31 | Abra **Editar** no novo usuário, troque o perfil e salve | Atualizado. A mudança de perfil aparece na **Auditoria** |
+| 2.32 | Em **Editar**, use **Redefinir senha** | A senha é trocada, o usuário será obrigado a trocá-la no próximo login e as sessões dele são encerradas |
+| 2.33 | Clique em **Desativar** no novo usuário | A janela pede o **motivo**. Sem motivo, não salva |
+| 2.34 | Marque "Somente desativados" | O usuário aparece com data, quem desativou e o motivo. **Reativar** o devolve à lista |
+| 2.35 | Abra **Auditoria** | Registros com data, quem fez, o quê e em quem (criação, perfil, senha, desativação, reativação) |
+| 2.36 | Tente editar o seu próprio perfil | O campo Perfil vem bloqueado. Forçando pelo serviço, recebe "Você não pode alterar o seu próprio perfil" |
+| 2.37 | Com a demo ligada (`DEMO_MODE=true`), olhe os 3 usuários de demonstração | Sem botões de editar ou desativar: aparece "Usuário de demonstração" |
+
+### Troca obrigatória de senha
+
+| # | Passo | Resultado esperado |
+|---|---|---|
+| 2.38 | Em outro navegador (ou janela anônima), entre com o usuário recém-criado e a senha provisória | Você é levado a **Trocar senha**, sem menu. Qualquer outra URL volta para essa tela |
+| 2.39 | Informe a senha atual, uma nova senha igual à atual e salve | Erro: a nova senha precisa ser diferente |
+| 2.40 | Informe uma nova senha válida e confirmada | Entra no painel. Daqui em diante o login é normal |
+| 2.41 | Volte ao gestor e desative esse usuário. Na outra janela, atualize a página | A sessão cai e você volta para o login. Tentar entrar mostra "Este usuário está desativado" |
 
 ## 3. Atendente (`atendente@demo.test`)
 
@@ -123,4 +153,4 @@ Os nomes de chamados, clientes e datas mudam a cada `migrate:fresh --seed`. Os r
 docker compose exec web ./vendor/bin/pest
 ```
 
-Resultado esperado: 215 testes passando. Eles usam o banco `posobra_hub_teste` e não mexem nos dados de demonstração.
+Resultado esperado: 286 testes passando. Eles usam o banco `posobra_hub_teste` e não mexem nos dados de demonstração.

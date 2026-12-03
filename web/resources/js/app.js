@@ -40,3 +40,24 @@ window.mascara = (tipo, valor) => {
 
     return valor;
 };
+
+/**
+ * Gera uma senha aleatória de 12 caracteres (letras e números, sem os que se confundem: 0/O, 1/l/I).
+ * Usa o gerador criptográfico do navegador e garante ao menos uma letra e um número.
+ */
+window.gerarSenha = () => {
+    const letras = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+    const numeros = '23456789';
+    const sorteio = (alfabeto) => alfabeto[crypto.getRandomValues(new Uint32Array(1))[0] % alfabeto.length];
+
+    const caracteres = [sorteio(letras), sorteio(numeros)];
+    while (caracteres.length < 12) caracteres.push(sorteio(letras + numeros));
+
+    // Embaralha para a letra e o número garantidos não ficarem sempre no começo.
+    for (let i = caracteres.length - 1; i > 0; i--) {
+        const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1);
+        [caracteres[i], caracteres[j]] = [caracteres[j], caracteres[i]];
+    }
+
+    return caracteres.join('');
+};

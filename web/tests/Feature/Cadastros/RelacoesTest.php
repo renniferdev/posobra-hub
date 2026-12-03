@@ -24,11 +24,12 @@ it('lista as unidades de um empreendimento e de um cliente', function () {
     $empreendimento = Empreendimento::factory()->create();
     $cliente = Cliente::factory()->create();
 
-    Unidade::factory()->count(3)->create([
+    // Números fixos: o sorteio da factory podia repetir bloco + número e violar o índice único.
+    Unidade::factory()->count(3)->sequence(['numero' => '101'], ['numero' => '102'], ['numero' => '103'])->create([
         'empreendimento_id' => $empreendimento->id,
         'cliente_id' => $cliente->id,
         'bloco' => 'A',
-    ])->each(fn ($u, $i) => $u->update(['numero' => (string) (101 + $i)]));
+    ]);
 
     expect($empreendimento->unidades)->toHaveCount(3)
         ->and($cliente->unidades)->toHaveCount(3);
