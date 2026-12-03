@@ -103,4 +103,4 @@ Os nomes de chamados, clientes e datas mudam a cada `migrate:fresh --seed`. Os r
 docker compose exec web ./vendor/bin/pest
 ```
 
-Resultado esperado: 141 testes passando. Eles usam o banco `posobra_hub_teste` e não mexem nos dados de demonstração.
+Resultado esperado: 147 testes passando. Eles usam o banco `posobra_hub_teste` e não mexem nos dados de demonstração.

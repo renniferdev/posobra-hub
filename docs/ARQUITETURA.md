@@ -69,7 +69,7 @@ O classificador do Laravel fica atrás de uma interface (seção 7). Hoje o serv
 | Interface | Livewire 4, Tailwind 4 (Vite), Alpine.js, Chart.js | Telas reativas, busca e filtros no servidor, gráficos |
 | Banco local | SQL Server 2022 Developer (Docker) | Dados transacionais, esquema por migrations |
 | Dados e IA | Python + FastAPI | Esqueleto com `GET /saude` |
-| Testes | Pest 4 | 141 testes (feature e unit) |
+| Testes | Pest 4 | 147 testes (feature e unit) |
 | Formatação | Laravel Pint | PSR-12 |
 | Infra | Docker Compose | `web`, `db`, `servico-python` |
 
@@ -190,12 +190,13 @@ Implementação: `ChamadoPolicy` (view, create, atualizar, alterarPrioridade, at
 
 ## 10. Testes
 
-141 testes Pest (316 asserções), em `web/tests/`.
+147 testes Pest (336 asserções), em `web/tests/`.
 
 - `Unit/ClassificadorPorPalavrasChaveTest`: sugestão por palavras-chave.
 - `Feature/Chamados/`: cálculo de SLA, serviço de chamados, acesso por perfil, abertura de chamado, mudança de prioridade e painel.
 - `Feature/Auth/`: login, logout e acesso por perfil.
 - `Feature/Cadastros/`: listagens e relações.
+- `Feature/RodapeTest`: assinatura do autor no login e na área logada.
 - `Feature/BancoDeTesteTest`: garante que os testes rodam no banco `posobra_hub_teste`.
 
 `tests/TestCase.php` força o banco de teste e lança exceção se outro for usado. Isso existe porque variáveis de ambiente do Docker vencem o `phpunit.xml`, e os testes já apagaram o banco de desenvolvimento uma vez.

@@ -12,7 +12,7 @@
 ![SQL Server](https://img.shields.io/badge/SQL%20Server-2022-CC2927?logo=microsoftsqlserver&logoColor=white)
 ![Python / FastAPI](https://img.shields.io/badge/Python-FastAPI-009688?logo=fastapi&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
-![Pest](https://img.shields.io/badge/Pest-141%20testes-F28D1A)
+![Pest](https://img.shields.io/badge/Pest-147%20testes-F28D1A)
 
 ## Demo
 
@@ -79,7 +79,7 @@ O roteiro completo, com o resultado esperado em cada passo, está em [docs/ROTEI
 - **Painel agregado no banco:** contagens e `GROUP BY` com `JOIN` rodam no SQL, sem carregar centenas de linhas no PHP. As consultas usam SQL padrão.
 - **N+1 evitado:** a lista carrega unidade, empreendimento, cliente, categoria e equipe com eager loading (`with`).
 - **Regras em services, não nas telas:** `ChamadoService` abre o chamado, muda o status, atribui equipe e registra observação, sempre gravando o histórico dentro de uma transação.
-- **141 testes Pest** cobrindo SLA, acesso por perfil (incluindo 403), abertura de chamado, mudança de prioridade, painel, classificador, login e logout.
+- **147 testes Pest** cobrindo SLA, acesso por perfil (incluindo 403), abertura de chamado, mudança de prioridade, painel, classificador, login e logout.
 - **Banco de teste isolado por código:** `tests/TestCase.php` força o banco `posobra_hub_teste` e se recusa a rodar em outro. Isso evita apagar o banco de desenvolvimento por acidente.
 - **Docker Compose** com três serviços (`web`, `db`, `servico-python`) e login feito à mão com Livewire, sem pacote de autenticação pronto.
 
@@ -187,7 +187,7 @@ posobra-hub/
 - [x] SLA por categoria e prioridade, com chamados vencidos e vencendo
 - [x] Painel gerencial com indicadores e gráficos
 - [x] Sugestão de categoria e prioridade por palavras-chave
-- [x] 141 testes Pest
+- [x] 147 testes Pest
 - [ ] Agenda de vistorias (as vistorias já existem no banco e aparecem no detalhe; falta a tela de agendamento)
 - [ ] Serviço Python: classificação e importação de planilhas, com testes pytest
 - [ ] Integração do Laravel com o serviço Python
