@@ -83,5 +83,7 @@
                 </div>
             @endif
         </div>
+
+        <x-ui.rodape class="mt-10" />
     </div>
 </div>
