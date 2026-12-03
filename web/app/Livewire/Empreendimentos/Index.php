@@ -20,6 +20,29 @@ class Index extends Component
     #[Url(as: 'q')]
     public string $busca = '';
 
+    #[Url(as: 'desativados')]
+    public bool $desativados = false;
+
+    public function mount(): void
+    {
+        $this->authorize('viewAny', Empreendimento::class);
+    }
+
+    public function updatedDesativados(): void
+    {
+        $this->resetPage();
+    }
+
+    /** Desativa ou reativa (só o gestor). Nada é apagado: os chamados antigos continuam apontando para o empreendimento. */
+    public function alternarAtivo(int $id): void
+    {
+        $empreendimento = Empreendimento::findOrFail($id);
+        $this->authorize('desativar', $empreendimento);
+
+        $empreendimento->update(['ativo' => ! $empreendimento->ativo]);
+        session()->now('sucesso', $empreendimento->ativo ? "{$empreendimento->nome} reativado." : "{$empreendimento->nome} desativado. Ele some das opções de novo chamado, e o histórico foi mantido.");
+    }
+
     /** Chamado sempre que a busca muda: volta para a página 1 (senão poderia cair numa página vazia). */
     public function updatedBusca(): void
     {
@@ -30,6 +53,7 @@ class Index extends Component
     {
         $empreendimentos = Empreendimento::query()
             ->withCount('unidades') // traz o total de unidades numa só consulta (evita 1 consulta por linha)
+            ->when(! $this->desativados, fn ($q) => $q->ativos())
             ->when($this->busca !== '', function ($query) {
                 $termo = '%'.trim($this->busca).'%';
                 $query->where(fn ($q) => $q->where('nome', 'like', $termo)->orWhere('cidade', 'like', $termo));

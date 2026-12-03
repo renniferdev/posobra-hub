@@ -18,9 +18,33 @@ class Index extends Component
     #[Url(as: 'q')]
     public string $busca = '';
 
+    // "Mostrar desativados": por padrão a lista só traz clientes ativos.
+    #[Url(as: 'desativados')]
+    public bool $desativados = false;
+
+    public function mount(): void
+    {
+        $this->authorize('viewAny', Cliente::class);
+    }
+
     public function updatedBusca(): void
     {
         $this->resetPage();
+    }
+
+    public function updatedDesativados(): void
+    {
+        $this->resetPage();
+    }
+
+    /** Desativa ou reativa (só o gestor, pela Policy). O cliente nunca é apagado: ele continua ligado aos chamados antigos. */
+    public function alternarAtivo(int $id): void
+    {
+        $cliente = Cliente::findOrFail($id);
+        $this->authorize('desativar', $cliente);
+
+        $cliente->update(['ativo' => ! $cliente->ativo]);
+        session()->now('sucesso', $cliente->ativo ? "Cliente {$cliente->nome} reativado." : "Cliente {$cliente->nome} desativado. O histórico dos chamados foi mantido.");
     }
 
     public function render()
@@ -29,6 +53,7 @@ class Index extends Component
 
         $clientes = Cliente::query()
             ->withCount('unidades')
+            ->when(! $this->desativados, fn ($q) => $q->ativos())
             ->when($busca !== '', function ($query) use ($busca) {
                 // O CPF é gravado só com dígitos, então "393.458" é limpo para "393458" antes de buscar.
                 $digitos = preg_replace('/\D/', '', $busca);

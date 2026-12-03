@@ -46,9 +46,14 @@ class Create extends Component
     protected function rules(): array
     {
         return [
-            'empreendimentoId' => ['required', 'exists:empreendimentos,id'],
-            // A unidade precisa existir E pertencer ao empreendimento escolhido.
-            'unidadeId' => ['required', Rule::exists('unidades', 'id')->where('empreendimento_id', (int) $this->empreendimentoId)],
+            'empreendimentoId' => ['required', Rule::exists('empreendimentos', 'id')->where('ativo', true)],
+            // A unidade precisa pertencer ao empreendimento escolhido e estar disponível (ativa, com empreendimento e cliente ativos).
+            'unidadeId' => [
+                'required',
+                fn (string $atributo, mixed $valor, \Closure $falhar) => Unidade::disponiveisParaChamado()
+                    ->where('empreendimento_id', (int) $this->empreendimentoId)
+                    ->whereKey((int) $valor)->exists() ?: $falhar('Escolha uma opção válida.'),
+            ],
             'categoriaId' => ['required', 'exists:categorias,id'],
             'prioridade' => ['required', Rule::enum(PrioridadeChamado::class)],
             'descricao' => ['required', 'string', 'min:10', 'max:2000'],
@@ -132,6 +137,7 @@ class Create extends Component
         $unidades = $this->empreendimentoId === ''
             ? collect()
             : Unidade::with('cliente')
+                ->disponiveisParaChamado()
                 ->where('empreendimento_id', (int) $this->empreendimentoId)
                 ->orderBy('bloco')->orderBy('numero')
                 ->get();
@@ -147,7 +153,7 @@ class Create extends Component
         }
 
         return view('livewire.chamados.create', [
-            'empreendimentos' => Empreendimento::orderBy('nome')->get(['id', 'nome']),
+            'empreendimentos' => Empreendimento::ativos()->orderBy('nome')->get(['id', 'nome']),
             'unidades' => $unidades,
             'unidadeSelecionada' => $unidades->firstWhere('id', (int) $this->unidadeId),
             'categorias' => Categoria::orderBy('nome')->get(),

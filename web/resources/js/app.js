@@ -15,3 +15,28 @@ window.criarGrafico = (canvas, config) => {
     }
     canvas._grafico = new Chart(canvas, config);
 };
+
+/**
+ * Máscaras de digitação dos formulários de cadastro (só visual: o servidor limpa e valida de novo).
+ * Uso no Blade: x-on:input="$el.value = mascara('cpf', $el.value)"
+ */
+window.mascara = (tipo, valor) => {
+    const d = String(valor).replace(/\D/g, '');
+
+    if (tipo === 'cpf') {
+        return d.slice(0, 11)
+            .replace(/^(\d{3})(\d)/, '$1.$2')
+            .replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
+            .replace(/\.(\d{3})(\d)/, '.$1-$2');
+    }
+
+    if (tipo === 'telefone') {
+        const n = d.slice(0, 11);
+        if (n.length <= 2) return n.length ? `(${n}` : '';
+        if (n.length <= 6) return `(${n.slice(0, 2)}) ${n.slice(2)}`;
+        if (n.length <= 10) return `(${n.slice(0, 2)}) ${n.slice(2, 6)}-${n.slice(6)}`;
+        return `(${n.slice(0, 2)}) ${n.slice(2, 7)}-${n.slice(7)}`;
+    }
+
+    return valor;
+};

@@ -20,7 +20,7 @@
             $itens[] = ['Novo chamado', '/chamados/novo', 'mais', 'chamados.create'];
         }
         $cadastros = $usuario->temPerfil(\App\Enums\Perfil::Gestor, \App\Enums\Perfil::Atendente)
-            ? [['Empreendimentos', '/empreendimentos', 'predio', 'empreendimentos.index'], ['Clientes', '/clientes', 'usuarios', 'clientes.index']]
+            ? [['Empreendimentos', '/empreendimentos', 'predio', 'empreendimentos.*'], ['Clientes', '/clientes', 'usuarios', 'clientes.*']]
             : [];
     @endphp
 
