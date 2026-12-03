@@ -12,7 +12,7 @@
 ![SQL Server](https://img.shields.io/badge/SQL%20Server-2022-CC2927?logo=microsoftsqlserver&logoColor=white)
 ![Python / FastAPI](https://img.shields.io/badge/Python-FastAPI-009688?logo=fastapi&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
-![Pest](https://img.shields.io/badge/Pest-147%20testes-F28D1A)
+![Pest](https://img.shields.io/badge/Pest-215%20testes-F28D1A)
 
 ## Demo
 
@@ -49,11 +49,13 @@ O PósObra Hub centraliza os chamados em um só lugar. Cada chamado ganha um pra
 **Gestor**
 - Painel com chamados abertos, vencidos, concluídos nos últimos 30 dias e tempo médio de atendimento.
 - Gráficos por status, semana, categoria e empreendimento, e lista dos chamados que vencem nas próximas 24 h.
-- Vê, filtra e atualiza todos os chamados. Consulta empreendimentos e clientes.
+- Vê, filtra e atualiza todos os chamados.
+- Cadastra, edita e desativa empreendimentos, unidades (com o cliente dono de cada uma) e clientes.
 
 **Atendente**
 - Abre chamados escolhendo o empreendimento e a unidade, com sugestão automática de categoria e prioridade.
 - Acompanha todos os chamados, muda o status e a prioridade, registra observações e atribui a equipe.
+- Cadastra e edita clientes. Consulta empreendimentos e unidades, sem alterar. Não desativa nada.
 
 **Técnico**
 - Vê só os chamados da própria equipe (lista, painel e detalhe).
@@ -66,7 +68,8 @@ O PósObra Hub centraliza os chamados em um só lugar. Cada chamado ganha um pra
 3. Saia e entre como **atendente** (`atendente@demo.test`). Clique em **Novo chamado**, escolha um empreendimento e uma unidade e digite `vazamento na pia`. Veja a sugestão (Hidráulica, Urgente) e o prazo calculado. Abra o chamado.
 4. No detalhe, mude o status para "Em atendimento", escreva uma observação e salve. O histórico registra a ação.
 5. Ainda no detalhe, mude a **prioridade**: a tela mostra o prazo antigo e o novo antes de salvar e exige uma observação. Depois de salvar, o histórico mostra "Prioridade alterada: ... → ..." com a observação em destaque.
-6. Saia e entre como **técnico** (`tecnico@demo.test`). A lista mostra só a Equipe Horizonte. Tente acessar `/clientes`: o sistema responde **403**.
+6. Volte a entrar como gestor, abra **Clientes** e cadastre um cliente: o CPF e o telefone ganham máscara enquanto você digita, e um CPF inválido é recusado. Desative o cliente (a tela pede confirmação), marque "Mostrar desativados" e reative. Em **Empreendimentos**, abra um empreendimento e cadastre uma unidade, escolhendo o cliente dono.
+7. Saia e entre como **técnico** (`tecnico@demo.test`). A lista mostra só a Equipe Horizonte. Tente acessar `/clientes`: o sistema responde **403**.
 
 O roteiro completo, com o resultado esperado em cada passo, está em [docs/ROTEIRO_DE_TESTE.md](docs/ROTEIRO_DE_TESTE.md).
 
@@ -74,12 +77,14 @@ O roteiro completo, com o resultado esperado em cada passo, está em [docs/ROTEI
 
 - **SLA com multiplicador por prioridade:** prazo = horas da categoria × fator (urgente 0,5; alta 0,75; média 1; baixa 1,5), arredondado para cima. Fica na classe `CalculadoraSla`, que também classifica cada chamado em no prazo, vencendo, vencido ou concluído (no prazo ou com atraso).
 - **Mudança de prioridade com recálculo do SLA:** o prazo é refeito a partir da data de abertura pela mesma `CalculadoraSla`. A observação é obrigatória, e a mudança vai para o histórico com o prazo antigo e o novo. Chamado concluído ou cancelado bloqueia a alteração (regra na Policy, validada no servidor), exceto quando o gestor reabre o chamado na mesma ação.
+- **Cadastros com desativação, sem exclusão:** empreendimentos, unidades e clientes têm a coluna `ativo`. Desativar tira o item das listas padrão (há o filtro "Mostrar desativados") e das opções de novo chamado, mas os chamados antigos continuam ligados a ele. A abertura de chamado também recusa, no servidor, uma unidade desativada.
+- **Validação de dados brasileiros:** a regra `App\Rules\Cpf` confere os dígitos verificadores, o CPF e o e-mail são únicos (mesmo com máscara diferente), o telefone exige DDD e a UF é validada contra as 27 siglas. CPF e telefone ficam no banco só com dígitos, e a máscara é só de exibição.
 - **Controle de acesso por perfil:** `ChamadoPolicy` define quem vê, abre, atualiza e atribui equipe. O escopo `Chamado::visiveisPara($usuario)` filtra as consultas, então o técnico nunca recebe dados de outra equipe (nem na lista, nem na busca, nem no painel). Rotas de cadastros usam o middleware `perfil:`.
 - **Classificador atrás de uma interface:** `ClassificadorDeChamados` tem hoje uma implementação por palavras-chave. Trocar por um serviço de IA (o esqueleto FastAPI já está no Compose) é mudar uma linha no `AppServiceProvider`.
 - **Painel agregado no banco:** contagens e `GROUP BY` com `JOIN` rodam no SQL, sem carregar centenas de linhas no PHP. As consultas usam SQL padrão.
 - **N+1 evitado:** a lista carrega unidade, empreendimento, cliente, categoria e equipe com eager loading (`with`).
 - **Regras em services, não nas telas:** `ChamadoService` abre o chamado, muda o status, atribui equipe e registra observação, sempre gravando o histórico dentro de uma transação.
-- **147 testes Pest** cobrindo SLA, acesso por perfil (incluindo 403), abertura de chamado, mudança de prioridade, painel, classificador, login e logout.
+- **215 testes Pest** cobrindo SLA, acesso por perfil (incluindo 403), abertura de chamado, mudança de prioridade, cadastros (CPF, e-mail, desativação), painel, classificador, login e logout.
 - **Banco de teste isolado por código:** `tests/TestCase.php` força o banco `posobra_hub_teste` e se recusa a rodar em outro. Isso evita apagar o banco de desenvolvimento por acidente.
 - **Docker Compose** com três serviços (`web`, `db`, `servico-python`) e login feito à mão com Livewire, sem pacote de autenticação pronto.
 
@@ -182,12 +187,13 @@ posobra-hub/
 
 - [x] Docker Compose com web, SQL Server e serviço Python
 - [x] Login com perfis (gestor, atendente, técnico) e 403 por perfil
-- [x] Cadastros: empreendimentos, unidades, clientes e equipes, com dados fictícios
+- [x] Cadastros fictícios (Faker): empreendimentos, unidades, clientes e equipes
+- [x] Cadastro completo (criar, editar, desativar) de empreendimentos, unidades e clientes, com permissões por perfil
 - [x] Chamados: lista com filtros e paginação, abertura, detalhe e histórico
 - [x] SLA por categoria e prioridade, com chamados vencidos e vencendo
 - [x] Painel gerencial com indicadores e gráficos
 - [x] Sugestão de categoria e prioridade por palavras-chave
-- [x] 147 testes Pest
+- [x] 215 testes Pest
 - [ ] Agenda de vistorias (as vistorias já existem no banco e aparecem no detalhe; falta a tela de agendamento)
 - [ ] Serviço Python: classificação e importação de planilhas, com testes pytest
 - [ ] Integração do Laravel com o serviço Python

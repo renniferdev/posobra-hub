@@ -36,7 +36,22 @@ Os nomes de chamados, clientes e datas mudam a cada `migrate:fresh --seed`. Os r
 | 2.5 | Marque "Somente vencidos no SLA" e escolha a prioridade "Urgente" | Só chamados vencidos e urgentes. Sem resultado, aparece "Nenhum chamado encontrado" |
 | 2.6 | Troque de página na paginação | Texto em português ("Mostrando ... de ...") |
 | 2.7 | Abra um chamado | Detalhe com selos, prazo do SLA, histórico, formulário de status e observação, atribuição de equipe e vistorias |
-| 2.8 | Abra **Empreendimentos** e **Clientes** | Listas com busca e paginação |
+| 2.8 | Abra **Empreendimentos** e **Clientes** | Listas com busca e paginação, o botão "Novo ..." e, em cada linha, Editar e Desativar |
+| 2.9 | Em **Clientes**, clique em **Novo cliente**. Digite `52998224726` no CPF e `31912345678` no telefone | Os campos ganham máscara enquanto você digita: `529.982.247-26` e `(31) 91234-5678` |
+| 2.10 | Preencha nome e e-mail e clique em "Cadastrar cliente" | Erro "Informe um CPF válido." no CPF (o último dígito está errado). Nada é gravado |
+| 2.11 | Corrija o CPF para `52998224725` e salve | Volta para a lista com o aviso "Cliente cadastrado com sucesso." |
+| 2.12 | Cadastre outro cliente com o mesmo CPF (com ou sem máscara) ou com o mesmo e-mail | Erro "Já existe um cliente com este CPF." ou "Já existe um cliente com este e-mail." |
+| 2.13 | Tente um telefone sem DDD (`912345678`) | Erro pedindo o telefone com DDD |
+| 2.14 | Na lista, busque o cliente criado e clique em **Desativar** | O navegador pede confirmação. Ao confirmar, ele some da lista e aparece o aviso de desativação |
+| 2.15 | Marque "Mostrar desativados" | O cliente volta à lista com o selo "Desativado" e o botão "Reativar" |
+| 2.16 | Clique em **Reativar** e desmarque o filtro | O cliente volta à lista padrão |
+| 2.17 | Em **Empreendimentos**, clique em **Novo empreendimento** e salve vazio | Erros "Preencha este campo." em nome, cidade, UF e data de entrega |
+| 2.18 | Preencha os dados, escolha uma UF e salve | Abre o detalhe do empreendimento com o aviso "Empreendimento cadastrado. Agora cadastre as unidades." |
+| 2.19 | No detalhe, clique em **Nova unidade**, informe bloco `A`, número `101` e escolha um cliente dono | Aviso "Unidade cadastrada com sucesso." e a unidade aparece na lista com o nome do cliente |
+| 2.20 | Cadastre de novo bloco `A`, número `101` | Erro "Já existe uma unidade com este bloco e número neste empreendimento." |
+| 2.21 | Clique em **Editar** na unidade e troque o cliente dono | A unidade passa a mostrar o novo cliente |
+| 2.22 | Desative uma unidade que tenha chamados e abra **Novo chamado** | A unidade não aparece nas opções. O chamado antigo continua abrindo normalmente em **Chamados** |
+| 2.23 | Desative um empreendimento e abra **Novo chamado** | O empreendimento não aparece na lista. O filtro de empreendimento em **Chamados** ainda o mostra (histórico) |
 
 ## 3. Atendente (`atendente@demo.test`)
 
@@ -55,6 +70,11 @@ Os nomes de chamados, clientes e datas mudam a cada `migrate:fresh --seed`. Os r
 | 3.11 | Escreva uma observação (3 caracteres ou mais) e salve | Aviso: "Prioridade alterada para Urgente. Prazo recalculado: de ... para ...". O selo e o prazo do SLA mudam |
 | 3.12 | Veja o histórico | Item "Prioridade alterada: média → urgente" com o prazo antigo e o novo, a observação em um bloco destacado, o usuário e a data |
 | 3.13 | Tente salvar a atualização sem mudar o status e sem observação | Erro de validação pedindo uma observação |
+| 3.14 | Abra **Clientes** | O atendente vê "Novo cliente" e "Editar", mas **não** vê "Desativar" |
+| 3.15 | Edite um cliente (altere o nome) e salve | Aviso de sucesso. A lista mostra o novo nome |
+| 3.16 | Abra **Empreendimentos** | Só a lista e o link "Unidades". Não há "Novo empreendimento", "Editar" nem "Desativar" |
+| 3.17 | Abra um empreendimento | Vê as unidades e os clientes donos, sem os botões "Nova unidade", "Editar" e "Desativar" |
+| 3.18 | Abra `/empreendimentos/novo` na barra de endereço | **403** |
 
 ## 4. Técnico (`tecnico@demo.test`, Equipe Horizonte)
 
@@ -66,8 +86,8 @@ Os nomes de chamados, clientes e datas mudam a cada `migrate:fresh --seed`. Os r
 | 4.4 | Abra um chamado da lista | Detalhe com o formulário "Atualizar atendimento". Não há o bloco "Atribuir equipe" |
 | 4.5 | Mude o status e registre uma observação | Salva com aviso de sucesso e entra no histórico |
 | 4.5b | Mude a prioridade com uma observação | Também permitido para o chamado da própria equipe, com recálculo do SLA e registro no histórico |
-| 4.6 | Abra `/clientes` | **403** (proibido) |
-| 4.7 | Abra `/empreendimentos` | **403** |
+| 4.6 | Abra `/clientes` e `/clientes/novo` | **403** (proibido) |
+| 4.7 | Abra `/empreendimentos` e `/empreendimentos/novo` | **403** |
 | 4.8 | Abra `/chamados/novo` | **403** |
 | 4.9 | Abra `/chamados/{id}` de um chamado de outra equipe (troque o número na URL) | **403** |
 
@@ -103,4 +123,4 @@ Os nomes de chamados, clientes e datas mudam a cada `migrate:fresh --seed`. Os r
 docker compose exec web ./vendor/bin/pest
 ```
 
-Resultado esperado: 147 testes passando. Eles usam o banco `posobra_hub_teste` e não mexem nos dados de demonstração.
+Resultado esperado: 215 testes passando. Eles usam o banco `posobra_hub_teste` e não mexem nos dados de demonstração.

@@ -58,6 +58,7 @@ Usuários de demonstração (`APP_DEMO=true`): `gestor@demo.test`, `atendente@de
 - `Services/Chamados/ChamadoService`: abrir, mudar status, atribuir equipe, registrar observação (sempre grava no histórico, em transação).
 - `Services/Classificacao/`: `ClassificadorDeChamados` (interface) e `ClassificadorPorPalavrasChave` (v1). Para usar o serviço Python, criar outra implementação e trocar o `bind` no `AppServiceProvider`.
 - `Services/Painel/Indicadores`: todas as consultas do painel (agrupamentos no banco, SQL padrão).
+- `Policies/`: `ChamadoPolicy`, `ClientePolicy`, `EmpreendimentoPolicy`, `UnidadePolicy`. Cadastros nunca são apagados: usam a coluna `ativo` (desativar/reativar). CPF e telefone ficam só com dígitos no banco. `Rules/Cpf` valida o CPF.
 - `Policies/ChamadoPolicy` e escopo `Chamado::visiveisPara($usuario)`: regras por perfil. O técnico só vê chamados da sua equipe.
 - `Livewire/`: uma classe por tela, com a view em `resources/views/livewire/`. Componentes visuais reutilizáveis em `resources/views/components/ui/`.
 
