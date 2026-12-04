@@ -74,7 +74,7 @@
         </x-ui.card>
     @else
         {{-- Tabela (telas médias e grandes) --}}
-        <div class="hidden relative overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm md:block">
+        <x-ui.tabela class="hidden md:block">
             <table class="w-full min-w-[44rem] text-left text-sm">
                 <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
                     <tr>
@@ -108,7 +108,7 @@
                     @endforeach
                 </tbody>
             </table>
-        </div>
+        </x-ui.tabela>
 
         {{-- Cartões (celular) --}}
         <div class="space-y-3 md:hidden">

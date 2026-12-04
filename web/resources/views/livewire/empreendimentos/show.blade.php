@@ -79,7 +79,7 @@
             <x-ui.vazio icone="predio" titulo="Nenhuma unidade cadastrada" descricao="As unidades deste empreendimento aparecem aqui." />
         </x-ui.card>
     @else
-        <div class="relative overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+        <x-ui.tabela>
             <table class="w-full min-w-[44rem] text-left text-sm">
                 <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
                     <tr>
@@ -123,7 +123,7 @@
                     @endforeach
                 </tbody>
             </table>
-        </div>
+        </x-ui.tabela>
     @endif
 
     <div>{{ $unidades->links() }}</div>
