@@ -2,10 +2,14 @@
 
 namespace App\Services\Painel;
 
+use App\Enums\Perfil;
 use App\Enums\StatusChamado;
 use App\Models\Chamado;
+use App\Models\Equipe;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Todas as consultas do painel gerencial. Cada indicador respeita a visibilidade do perfil
@@ -24,6 +28,9 @@ class Indicadores
     /** Quantos chamados vencidos aparecem na tabela do painel (o resto fica na lista de Chamados). */
     public const LIMITE_VENCIDOS = 10;
 
+    /** Equipe "sobrecarregada": mais chamados em andamento que a média das equipes vezes este fator. */
+    public const LIMITE_SOBRECARGA = 1.25;
+
     /** @return array<string, mixed> */
     public function para(User $usuario, ?FiltroPainel $filtro = null): array
     {
@@ -32,34 +39,28 @@ class Indicadores
         // Toda consulta parte daqui: só o que o perfil enxerga + os filtros do painel (mesmo escopo da lista de Chamados).
         $base = fn () => Chamado::query()->visiveisPara($usuario)->filtrar($filtro->paraConsulta());
 
-        // O gráfico semanal tem janela própria (8 semanas): ele respeita o empreendimento, mas não o período.
+        // O gráfico semanal e a carga por equipe não seguem o período: o primeiro tem janela própria (8 semanas) e a
+        // carga é "quanto está em andamento hoje". Os dois respeitam o empreendimento.
         $baseSemana = fn () => Chamado::query()->visiveisPara($usuario)->filtrar($filtro->semPeriodo()->paraConsulta());
 
-        // Concluídos (só as duas datas, que é tudo o que a conta precisa). Sem período escolhido vale a regra de sempre:
-        // concluídos nos últimos 30 dias. Com período, são os chamados abertos nele que já foram concluídos.
-        $concluidos = $base()
-            ->where('chamados.status', StatusChamado::Concluido)
-            ->when(
-                $filtro->temPeriodo(),
-                fn ($q) => $q->whereNotNull('chamados.concluido_em'),
-                fn ($q) => $q->where('chamados.concluido_em', '>=', now()->subDays(self::DIAS_CONCLUIDOS)),
-            )
-            ->get(['aberto_em', 'concluido_em']);
+        $atual = $this->resumo($usuario, $filtro);
 
-        // Tempo médio de atendimento = média de (concluído - aberto), em horas.
-        $minutos = $concluidos->avg(fn (Chamado $c) => $c->aberto_em->diffInMinutes($c->concluido_em));
+        // Comparação com o período anterior (mesma quantidade de dias). Sem período anterior comparável = sem comparação.
+        $anterior = $filtro->anterior();
+        $comparacoes = $anterior ? $this->comparar($atual, $this->resumo($usuario, $anterior)) : null;
 
         return [
-            'abertos' => $base()->emAndamento()->count(),
-            'vencidos' => $base()->vencidos()->count(),
-            'concluidos' => $concluidos->count(),
+            ...$atual,
             'rotuloConcluidos' => $filtro->temPeriodo() ? 'Concluídos no período' : 'Concluídos em '.self::DIAS_CONCLUIDOS.' dias',
             'detalheTempoMedio' => $filtro->temPeriodo() ? 'Atendimento, no período' : 'Atendimento, últimos '.self::DIAS_CONCLUIDOS.' dias',
-            'tempoMedioHoras' => $minutos === null ? null : round($minutos / 60, 1),
+            'comparacoes' => $comparacoes,
+            'periodoAnterior' => $anterior?->descricaoPeriodo(),
             'porStatus' => $this->porStatus($base),
             'porCategoria' => $this->porCategoria($base),
             'porEmpreendimento' => $this->porEmpreendimento($base),
             'porSemana' => $this->porSemana($baseSemana),
+            'atendimentoPorCategoria' => $this->atendimentoPorCategoria($usuario, $filtro),
+            'cargaPorEquipe' => $this->cargaPorEquipe($usuario, $baseSemana),
             'vencendo' => $base()->vencendoEm(24)
                 ->with(['unidade.empreendimento', 'categoria', 'equipe'])
                 ->orderBy('prazo_sla_em')
@@ -73,6 +74,159 @@ class Indicadores
                 ->limit(self::LIMITE_VENCIDOS)
                 ->get(),
         ];
+    }
+
+    /**
+     * Os números dos cartões para UM período (usado no atual e no anterior).
+     * Tudo agregado no banco: 2 contagens + 1 consulta que calcula, de uma vez, total de concluídos, quantos
+     * foram dentro do prazo e o tempo médio.
+     *
+     * @return array{abertos: int, vencidos: int, concluidos: int, concluidosNoPrazo: int, slaPercentual: ?float, tempoMedioHoras: ?float}
+     */
+    private function resumo(User $usuario, FiltroPainel $filtro): array
+    {
+        $base = fn () => Chamado::query()->visiveisPara($usuario)->filtrar($filtro->paraConsulta());
+
+        $c = $this->concluidos($base, $filtro)
+            ->selectRaw('count(*) as total')
+            ->selectRaw('sum(case when chamados.concluido_em <= chamados.prazo_sla_em then 1 else 0 end) as no_prazo')
+            ->selectRaw('avg('.$this->segundosEntre('chamados.aberto_em', 'chamados.concluido_em').') as segundos')
+            ->toBase()
+            ->first();
+
+        $total = (int) $c->total;
+        $noPrazo = (int) $c->no_prazo;
+
+        return [
+            'abertos' => $base()->emAndamento()->count(),
+            'vencidos' => $base()->vencidos()->count(),
+            'concluidos' => $total,
+            'concluidosNoPrazo' => $noPrazo,
+            // Divisão por zero: sem concluídos não existe percentual (null, e a tela mostra "—").
+            'slaPercentual' => $total === 0 ? null : round($noPrazo / $total * 100, 1),
+            'tempoMedioHoras' => $total === 0 || $c->segundos === null ? null : round((float) $c->segundos / 3600, 1),
+        ];
+    }
+
+    /**
+     * Chamados concluídos considerados nos cartões. Sem período escolhido vale a regra de sempre: concluídos nos
+     * últimos 30 dias. Com período, são os chamados abertos nele que já foram concluídos.
+     */
+    private function concluidos(callable $base, FiltroPainel $filtro): Builder
+    {
+        return $base()
+            ->where('chamados.status', StatusChamado::Concluido)
+            ->when(
+                $filtro->temPeriodo(),
+                fn ($q) => $q->whereNotNull('chamados.concluido_em'),
+                fn ($q) => $q->where('chamados.concluido_em', '>=', now()->subDays(self::DIAS_CONCLUIDOS)),
+            );
+    }
+
+    /**
+     * Compara cada cartão com o período anterior. O 2º argumento de entre() diz se SUBIR é bom:
+     * concluídos e SLA: sim; em andamento, vencidos e tempo médio: não.
+     *
+     * @return array<string, ?Comparacao>
+     */
+    private function comparar(array $atual, array $anterior): array
+    {
+        return [
+            'abertos' => Comparacao::entre($atual['abertos'], $anterior['abertos'], subirEhBom: false),
+            'vencidos' => Comparacao::entre($atual['vencidos'], $anterior['vencidos'], subirEhBom: false),
+            'concluidos' => Comparacao::entre($atual['concluidos'], $anterior['concluidos'], subirEhBom: true),
+            'tempoMedio' => Comparacao::entre($atual['tempoMedioHoras'], $anterior['tempoMedioHoras'], subirEhBom: false),
+            'sla' => Comparacao::entre($atual['slaPercentual'], $anterior['slaPercentual'], subirEhBom: true, emPontos: true),
+        ];
+    }
+
+    /**
+     * Tempo médio de atendimento e % dentro do prazo, por categoria (só chamados concluídos, mesma regra dos cartões).
+     * Ordenado do atendimento mais demorado para o mais rápido.
+     *
+     * @return Collection<int, object{id: int, nome: string, total: int, horas: ?float, percentual: ?float}>
+     */
+    private function atendimentoPorCategoria(User $usuario, FiltroPainel $filtro): Collection
+    {
+        $base = fn () => Chamado::query()->visiveisPara($usuario)->filtrar($filtro->paraConsulta());
+
+        return $this->concluidos($base, $filtro)
+            ->join('categorias', 'categorias.id', '=', 'chamados.categoria_id')
+            ->selectRaw('categorias.id as id, categorias.nome as nome, count(*) as total')
+            ->selectRaw('sum(case when chamados.concluido_em <= chamados.prazo_sla_em then 1 else 0 end) as no_prazo')
+            ->selectRaw('avg('.$this->segundosEntre('chamados.aberto_em', 'chamados.concluido_em').') as segundos')
+            ->groupBy('categorias.id', 'categorias.nome')
+            ->orderByDesc('segundos')
+            ->orderBy('categorias.nome')
+            ->toBase()
+            ->get()
+            ->map(fn ($l) => (object) [
+                'id' => (int) $l->id,
+                'nome' => $l->nome,
+                'total' => (int) $l->total,
+                'horas' => $l->segundos === null ? null : round((float) $l->segundos / 3600, 1),
+                'percentual' => (int) $l->total === 0 ? null : round((int) $l->no_prazo / (int) $l->total * 100, 1),
+            ]);
+    }
+
+    /**
+     * Carga por equipe: chamados em andamento (e quantos deles já vencidos) de cada equipe.
+     * O técnico só enxerga a própria equipe (escopo visiveisPara). Equipe sem chamado aparece com 0.
+     * "Sobrecarregada" = acima de 25% da média das equipes (precisa de pelo menos 2 equipes para ter média).
+     *
+     * @return Collection<int, array{id: ?int, nome: string, abertos: int, vencidos: int, percentual: float, largura: float, sobrecarregada: bool}>
+     */
+    private function cargaPorEquipe(User $usuario, callable $base): Collection
+    {
+        $totais = $base()->emAndamento()
+            ->selectRaw('chamados.equipe_id as equipe_id, count(*) as abertos')
+            ->selectRaw('sum(case when chamados.prazo_sla_em < ? then 1 else 0 end) as vencidos', [now()])
+            ->groupBy('chamados.equipe_id')
+            ->toBase()
+            ->get()
+            ->keyBy(fn ($l) => (int) ($l->equipe_id ?? 0));
+
+        $equipes = Equipe::query()->orderBy('nome')
+            ->when($usuario->perfil === Perfil::Tecnico, fn ($q) => $q->where('id', $usuario->equipe_id ?? 0))
+            ->get(['id', 'nome']);
+
+        $linhas = $equipes->map(fn (Equipe $e) => [
+            'id' => $e->id,
+            'nome' => $e->nome,
+            'abertos' => (int) ($totais[$e->id]->abertos ?? 0),
+            'vencidos' => (int) ($totais[$e->id]->vencidos ?? 0),
+        ]);
+
+        // Chamados em andamento sem equipe (o técnico nunca os vê, o escopo já os exclui).
+        if (isset($totais[0])) {
+            $linhas->push(['id' => null, 'nome' => 'Sem equipe', 'abertos' => (int) $totais[0]->abertos, 'vencidos' => (int) $totais[0]->vencidos]);
+        }
+
+        $soma = $linhas->sum('abertos');
+        $maximo = max(1, (int) $linhas->max('abertos'));
+        $media = $equipes->count() > 0 ? $linhas->whereNotNull('id')->sum('abertos') / $equipes->count() : 0;
+
+        return $linhas
+            ->map(fn (array $l) => $l + [
+                'percentual' => $soma === 0 ? 0.0 : round($l['abertos'] / $soma * 100, 1),
+                'largura' => round($l['abertos'] / $maximo * 100, 1),
+                'sobrecarregada' => $l['id'] !== null && $equipes->count() >= 2 && $media > 0 && $l['abertos'] > $media * self::LIMITE_SOBRECARGA,
+            ])
+            ->sortByDesc('abertos')
+            ->values();
+    }
+
+    /**
+     * Expressão SQL "segundos entre duas datas". Cada banco escreve isso de um jeito (não existe função padrão):
+     * SQL Server usa DATEDIFF, PostgreSQL subtrai as datas e extrai os segundos.
+     */
+    private function segundosEntre(string $inicio, string $fim): string
+    {
+        return match (DB::connection()->getDriverName()) {
+            'sqlsrv' => "cast(datediff(second, {$inicio}, {$fim}) as float)",
+            'sqlite' => "((julianday({$fim}) - julianday({$inicio})) * 86400.0)",
+            default => "extract(epoch from ({$fim} - {$inicio}))",
+        };
     }
 
     /** @return Collection<int, array{rotulo: string, total: int, cor: string}> */
