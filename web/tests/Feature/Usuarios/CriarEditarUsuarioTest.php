@@ -41,7 +41,7 @@ it('cria usuário de cada perfil, com a senha só em hash e troca obrigatória',
 
     expect($novo->perfil)->toBe(Perfil::from($perfil))
         ->and($novo->ativo)->toBeTrue()
-        ->and($novo->deve_trocar_senha)->toBeTrue()
+        ->and($novo->deve_trocar_senha)->toBeFalse()
         ->and($novo->criado_por)->toBe($this->gestor->id)
         ->and($novo->password)->not->toBe('Senha1234')
         ->and(Hash::check('Senha1234', $novo->password))->toBeTrue();
@@ -128,7 +128,7 @@ it('redefine a senha, exige troca no próximo login, encerra sessões e audita s
 
     $alvo->refresh();
     expect(Hash::check('Provisoria99', $alvo->password))->toBeTrue()
-        ->and($alvo->deve_trocar_senha)->toBeTrue()
+        ->and($alvo->deve_trocar_senha)->toBeFalse()
         ->and(DB::table('sessions')->where('user_id', $alvo->id)->exists())->toBeFalse();
 
     $registro = AuditoriaUsuario::where('acao', 'senha_redefinida')->sole();

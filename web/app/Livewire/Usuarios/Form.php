@@ -97,7 +97,7 @@ class Form extends Component
                 session()->flash('sucesso', 'Usuário atualizado com sucesso.');
             } else {
                 $servico->criar(auth()->user(), $dados + ['senha' => $this->senha]);
-                session()->flash('sucesso', 'Usuário criado com sucesso. No primeiro acesso ele será obrigado a trocar a senha.');
+                session()->flash('sucesso', 'Usuário criado com sucesso. Ele já pode entrar com a senha que você definiu.');
             }
         } catch (RegraDeUsuarioException $e) {
             $this->addError('geral', $e->getMessage());

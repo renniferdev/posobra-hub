@@ -36,7 +36,7 @@ class UsuarioService
                 'password' => $dados['senha'], // o cast "hashed" do model grava só o hash
                 'perfil' => $perfil,
                 'equipe_id' => $dados['equipe_id'] ?? null,
-                'deve_trocar_senha' => true,
+                'deve_trocar_senha' => false, // a senha definida pelo gestor já vale; o usuário troca quando quiser (/trocar-senha)
                 'criado_por' => $ator->id,
             ]);
 
@@ -91,13 +91,13 @@ class UsuarioService
         });
     }
 
-    /** Define uma nova senha e obriga o usuário a trocá-la no próximo login. Encerra as sessões dele. */
+    /** Define uma nova senha (vale direto, sem troca obrigatória). Encerra as sessões dele. */
     public function redefinirSenha(User $ator, User $alvo, string $senha): void
     {
         $this->bloquearSeProtegido($alvo);
 
         DB::transaction(function () use ($ator, $alvo, $senha) {
-            $alvo->forceFill(['password' => $senha, 'deve_trocar_senha' => true, 'remember_token' => Str::random(60)])->save();
+            $alvo->forceFill(['password' => $senha, 'deve_trocar_senha' => false, 'remember_token' => Str::random(60)])->save();
             $this->encerrarSessoes($alvo);
 
             AuditoriaUsuario::registrar($ator, $alvo, 'senha_redefinida');

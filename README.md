@@ -71,7 +71,7 @@ O PósObra Hub centraliza os chamados em um só lugar. Cada chamado ganha um pra
 4. No detalhe, mude o status para "Em atendimento", escreva uma observação e salve. O histórico registra a ação.
 5. Ainda no detalhe, mude a **prioridade**: a tela mostra o prazo antigo e o novo antes de salvar e exige uma observação. Depois de salvar, o histórico mostra "Prioridade alterada: ... → ..." com a observação em destaque.
 6. Volte a entrar como gestor, abra **Clientes** e cadastre um cliente: o CPF e o telefone ganham máscara enquanto você digita, e um CPF inválido é recusado. Desative o cliente (a tela pede confirmação), marque "Mostrar desativados" e reative. Em **Empreendimentos**, abra um empreendimento e cadastre uma unidade, escolhendo o cliente dono.
-7. Como gestor, abra **Usuários** (menu Administração): crie um técnico (a equipe é obrigatória), use "Gerar senha", e depois entre com ele para ver a **troca obrigatória de senha**. Desative-o informando o motivo e confira a **Auditoria**.
+7. Como gestor, abra **Usuários** (menu Administração): crie um técnico (a equipe é obrigatória), use "Gerar senha", e depois entre com ele (a senha definida pelo gestor já vale). Desative-o informando o motivo e confira a **Auditoria**.
 8. Saia e entre como **técnico** (`tecnico@demo.test`). A lista mostra só a Equipe Horizonte. Tente acessar `/clientes`: o sistema responde **403**.
 
 O roteiro completo, com o resultado esperado em cada passo, está em [docs/ROTEIRO_DE_TESTE.md](docs/ROTEIRO_DE_TESTE.md).
@@ -82,7 +82,7 @@ O roteiro completo, com o resultado esperado em cada passo, está em [docs/ROTEI
 - **Mudança de prioridade com recálculo do SLA:** o prazo é refeito a partir da data de abertura pela mesma `CalculadoraSla`. A observação é obrigatória, e a mudança vai para o histórico com o prazo antigo e o novo. Chamado concluído ou cancelado bloqueia a alteração (regra na Policy, validada no servidor), exceto quando o gestor reabre o chamado na mesma ação.
 - **Cadastros com desativação, sem exclusão:** empreendimentos, unidades e clientes têm a coluna `ativo`. Desativar tira o item das listas padrão (há o filtro "Mostrar desativados") e das opções de novo chamado, mas os chamados antigos continuam ligados a ele. A abertura de chamado também recusa, no servidor, uma unidade desativada.
 - **Validação de dados brasileiros:** a regra `App\Rules\Cpf` confere os dígitos verificadores, o CPF e o e-mail são únicos (mesmo com máscara diferente), o telefone exige DDD e a UF é validada contra as 27 siglas. CPF e telefone ficam no banco só com dígitos, e a máscara é só de exibição.
-- **Gestão de usuários com travas de segurança:** só o gestor acessa (`UserPolicy`). Senha provisória com **troca obrigatória no primeiro login** (coluna `deve_trocar_senha` + middleware), usuário desativado não loga e tem as sessões encerradas, o gestor não desativa nem rebaixa a si mesmo, o sistema nunca fica sem gestor ativo, e cada mudança de perfil, senha ou desativação vai para um **log de auditoria** (quem, o quê, em quem, quando). As regras ficam no `UsuarioService`.
+- **Gestão de usuários com travas de segurança:** só o gestor acessa (`UserPolicy`). A senha definida pelo gestor vale direto (o mecanismo de troca obrigatória, coluna `deve_trocar_senha` + middleware, existe mas fica desligado), usuário desativado não loga e tem as sessões encerradas, o gestor não desativa nem rebaixa a si mesmo, o sistema nunca fica sem gestor ativo, e cada mudança de perfil, senha ou desativação vai para um **log de auditoria** (quem, o quê, em quem, quando). As regras ficam no `UsuarioService`.
 - **Modo demo seguro:** com `DEMO_MODE=true`, os 3 usuários de demonstração não podem ser alterados nem desativados e há um limite de usuários criados (20). `php artisan demo:resetar` volta tudo ao estado inicial e se recusa a rodar fora da demo.
 - **Controle de acesso por perfil:** `ChamadoPolicy` define quem vê, abre, atualiza e atribui equipe. O escopo `Chamado::visiveisPara($usuario)` filtra as consultas, então o técnico nunca recebe dados de outra equipe (nem na lista, nem na busca, nem no painel). Rotas de cadastros usam o middleware `perfil:`.
 - **Classificador atrás de uma interface:** `ClassificadorDeChamados` tem hoje uma implementação por palavras-chave. Trocar por um serviço de IA (o esqueleto FastAPI já está no Compose) é mudar uma linha no `AppServiceProvider`.
@@ -197,7 +197,7 @@ posobra-hub/
 - [x] Login com perfis (gestor, atendente, técnico) e 403 por perfil
 - [x] Cadastros fictícios (Faker): empreendimentos, unidades, clientes e equipes
 - [x] Cadastro completo (criar, editar, desativar) de empreendimentos, unidades e clientes, com permissões por perfil
-- [x] Gestão de usuários (criar, editar, redefinir senha, desativar), troca obrigatória de senha e auditoria
+- [x] Gestão de usuários (criar, editar, redefinir senha, desativar), troca de senha e auditoria
 - [x] Chamados: lista com filtros e paginação, abertura, detalhe e histórico
 - [x] SLA por categoria e prioridade, com chamados vencidos e vencendo
 - [x] Painel gerencial com indicadores e gráficos

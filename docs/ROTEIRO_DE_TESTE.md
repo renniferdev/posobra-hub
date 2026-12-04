@@ -74,13 +74,13 @@ Os nomes de chamados, clientes e datas mudam a cada `migrate:fresh --seed`. Os r
 | 2.36 | Tente editar o seu próprio perfil | O campo Perfil vem bloqueado. Forçando pelo serviço, recebe "Você não pode alterar o seu próprio perfil" |
 | 2.37 | Com a demo ligada (`DEMO_MODE=true`), olhe os 3 usuários de demonstração | Sem botões de editar ou desativar: aparece "Usuário de demonstração" |
 
-### Troca obrigatória de senha
+### Primeiro acesso do usuário criado
 
 | # | Passo | Resultado esperado |
 |---|---|---|
-| 2.38 | Em outro navegador (ou janela anônima), entre com o usuário recém-criado e a senha provisória | Você é levado a **Trocar senha**, sem menu. Qualquer outra URL volta para essa tela |
-| 2.39 | Informe a senha atual, uma nova senha igual à atual e salve | Erro: a nova senha precisa ser diferente |
-| 2.40 | Informe uma nova senha válida e confirmada | Entra no painel. Daqui em diante o login é normal |
+| 2.38 | Em outro navegador (ou janela anônima), entre com o usuário recém-criado e a senha que o gestor definiu | Entra direto no painel, sem pedir troca de senha |
+| 2.39 | Abra `/trocar-senha`, informe a senha atual, uma nova igual à atual e salve | Erro: a nova senha precisa ser diferente |
+| 2.40 | Informe uma nova senha válida e confirmada | A senha é trocada (troca voluntária) |
 | 2.41 | Volte ao gestor e desative esse usuário. Na outra janela, atualize a página | A sessão cai e você volta para o login. Tentar entrar mostra "Este usuário está desativado" |
 
 ## 3. Atendente (`atendente@demo.test`)

@@ -54,7 +54,7 @@
                         <button type="button" x-on:click="gerar()" class="text-sm font-medium text-teal-700 hover:underline">Gerar senha</button>
                     </div>
 
-                    <x-ui.campo nome="senha" rotulo="Senha" dica="Mínimo de 8 caracteres, com letras e números. O usuário troca no primeiro acesso.">
+                    <x-ui.campo nome="senha" rotulo="Senha" dica="Mínimo de 8 caracteres, com letras e números. O usuário já entra com ela e pode trocá-la depois.">
                         <x-ui.senha id="senha" modelo="senha" />
                     </x-ui.campo>
 
@@ -82,7 +82,7 @@
             <form wire:submit="redefinirSenha" class="space-y-4" novalidate
                   x-data="{ gerar() { const s = window.gerarSenha(); ['nova_senha', 'nova_senha_confirmation'].forEach(id => { const el = document.getElementById(id); if (el) { el.value = s; el.dispatchEvent(new Event('input', { bubbles: true })); } }); $dispatch('mostrar-senha'); } }">
                 <p class="text-sm text-slate-600">
-                    Define uma senha provisória: o usuário será obrigado a trocá-la no próximo login e as sessões abertas dele serão encerradas.
+                    Define a nova senha do usuário: ela vale já no próximo login e as sessões abertas dele serão encerradas.
                 </p>
 
                 <div class="flex justify-end">
