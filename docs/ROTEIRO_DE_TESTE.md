@@ -37,6 +37,12 @@ Os nomes de chamados, clientes e datas mudam a cada `migrate:fresh --seed`. Os r
 | 2.1c | Clique no cartão **Vencidos no SLA** | Abre a lista de Chamados com "Somente vencidos" marcado, com o mesmo período e empreendimento. A contagem da lista é a do cartão |
 | 2.1d | Volte e clique em uma fatia do gráfico de status, em uma barra de categoria e em uma de empreendimento | O cursor vira mãozinha; a lista abre filtrada por aquele status, categoria ou empreendimento |
 | 2.1e | Na lista, clique no × do selo "Abertos a partir de..." | Só o período é removido; os outros filtros ficam |
+| 2.1f | Com **Todo o período**, observe os cartões | Sem seta de comparação (não há período anterior comparável). O texto dos filtros não menciona comparação |
+| 2.1g | Escolha **Últimos 30 dias** | Cada cartão ganha uma linha como "+444% contra o período anterior". Seta ▲/▼ pela direção do número; **verde** se melhorou, **vermelha** se piorou (em andamento, vencidos e tempo médio: subir é ruim; concluídos e SLA: subir é bom). O texto dos filtros mostra o período anterior |
+| 2.1h | Escolha **Personalizado** com só a data inicial | A comparação some e o texto avisa "Sem período anterior comparável". Com as duas datas, ela volta |
+| 2.1i | Veja o cartão **Cumprimento do SLA** | % de concluídos dentro do prazo, com "X de Y concluídos dentro do prazo" e barra de progresso. Sem concluídos mostra "—" |
+| 2.1j | Role até **Atendimento por categoria** e **Carga por equipe** | Tabela com concluídos, tempo médio e % no prazo por categoria (mais demorada primeiro). Equipes com chamados em andamento e vencidos; a que passa de 25% acima da média ganha o selo "Sobrecarregada". Trocar o período não muda a carga; trocar o empreendimento muda |
+| 2.1k | Entre como **técnico** e abra o painel | Na carga aparece só a Equipe Horizonte (sem "Sem equipe" nem outras equipes) |
 | 2.2 | Clique em **Chamados** | Lista paginada com selos de status e prioridade e a indicação de SLA em cada linha |
 | 2.3 | Digite uma palavra (por exemplo `infiltração`) na busca | A lista filtra enquanto você digita, e a URL guarda o filtro |
 | 2.4 | Escolha uma categoria e um empreendimento nos filtros | A lista mostra só os chamados que atendem aos dois |
@@ -158,4 +164,4 @@ Os nomes de chamados, clientes e datas mudam a cada `migrate:fresh --seed`. Os r
 docker compose exec web ./vendor/bin/pest
 ```
 
-Resultado esperado: 312 testes passando. Eles usam o banco `posobra_hub_teste` e não mexem nos dados de demonstração.
+Resultado esperado: 347 testes passando. Eles usam o banco `posobra_hub_teste` e não mexem nos dados de demonstração.

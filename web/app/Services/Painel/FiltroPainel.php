@@ -56,6 +56,27 @@ final class FiltroPainel
         return new self('', null, null, $this->empreendimento);
     }
 
+    /**
+     * Período imediatamente anterior, com a MESMA quantidade de dias, para comparar os indicadores.
+     * Só existe quando o período tem começo e fim: 7/30/90 dias (até hoje) ou personalizado com as duas datas.
+     * "Todo o período" ou personalizado com uma data só não têm período anterior comparável (retorna null).
+     * Ex.: 05/03 a 09/03 (5 dias) → anterior = 28/02 a 04/03.
+     */
+    public function anterior(): ?self
+    {
+        if ($this->de === null || ($this->ate === null && $this->periodo === 'personalizado')) {
+            return null;
+        }
+
+        $inicio = $this->de->startOfDay();
+        $fim = ($this->ate ?? now()->toImmutable())->startOfDay();
+        $dias = (int) round(abs($inicio->diffInDays($fim))) + 1;
+
+        $anteriorAte = $inicio->subDay();
+
+        return new self('personalizado', $anteriorAte->subDays($dias - 1), $anteriorAte, $this->empreendimento);
+    }
+
     /** Filtros no formato que o escopo Chamado::filtrar() entende. */
     public function paraConsulta(): array
     {
