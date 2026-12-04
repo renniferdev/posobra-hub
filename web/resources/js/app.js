@@ -9,10 +9,24 @@ Chart.defaults.plugins.legend.labels.usePointStyle = true;
  * Cria (ou recria) um gráfico dentro de um <canvas>.
  * A configuração vem pronta do PHP (ver resources/views/livewire/painel.blade.php).
  */
-window.criarGrafico = (canvas, config) => {
+window.criarGrafico = (canvas, { urls, ...config }) => {
     if (canvas._grafico) {
         canvas._grafico.destroy(); // evita gráfico duplicado quando a página é trocada com wire:navigate
     }
+
+    // "urls" (opcional): uma URL por barra/fatia. Clicar abre a lista de Chamados já filtrada (o PHP monta o endereço).
+    if (urls) {
+        config.options = config.options || {};
+        config.options.onClick = (_evento, elementos) => {
+            const url = elementos.length ? urls[elementos[0].index] : null;
+            if (!url) return;
+            window.Livewire ? window.Livewire.navigate(url) : (window.location.href = url);
+        };
+        config.options.onHover = (evento, elementos) => {
+            evento.native.target.style.cursor = elementos.length ? 'pointer' : 'default';
+        };
+    }
+
     canvas._grafico = new Chart(canvas, config);
 };
 

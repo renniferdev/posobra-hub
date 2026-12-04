@@ -8,6 +8,7 @@
      x-data="{
          largo: false, largura: 0, travado: false,
          medir() {
+             if (! this.$refs.corpo) return; // a tela já foi trocada (wire:navigate): nada a medir
              this.largura = this.$refs.corpo.scrollWidth;
              this.largo = this.largura > this.$refs.corpo.clientWidth + 1;
          },
@@ -17,9 +18,11 @@
          },
      }"
      x-init="
+         const corpo = $refs.corpo;
          const ro = new ResizeObserver(() => medir());
-         ro.observe($refs.corpo);
-         new MutationObserver(() => medir()).observe($refs.corpo, { childList: true, subtree: true });
+         const mo = new MutationObserver(() => medir());
+         ro.observe(corpo);
+         mo.observe(corpo, { childList: true, subtree: true });
          medir();
      ">
     <div x-ref="corpo" @scroll="espelhar($refs.corpo, $refs.barra)"

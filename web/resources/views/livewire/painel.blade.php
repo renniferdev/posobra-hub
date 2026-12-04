@@ -39,6 +39,19 @@
         ],
     ];
     $temDados = $dados['porStatus']->sum('total') > 0;
+
+    // Clicar numa fatia/barra abre a lista de Chamados já filtrada (mesmos filtros do painel + o da fatia).
+    $lista = fn (array $extras = []) => route('chamados.index', $filtro->parametrosLista($extras));
+    $graficos['status']['urls'] = $dados['porStatus']->map(fn ($s) => $lista(['status' => $s['valor']]))->all();
+    $graficos['categoria']['urls'] = $dados['porCategoria']->map(fn ($c) => $lista(['categoria' => $c->id]))->all();
+    // Barra de empreendimento: o filtro de empreendimento do painel é trocado pelo da barra.
+    $graficos['empreendimento']['urls'] = $dados['porEmpreendimento']->map(
+        fn ($e) => route('chamados.index', [...$filtro->parametrosLista(), 'empreendimento' => $e->id])
+    )->all();
+
+    // Muda sempre que um filtro muda: faz o Livewire recriar os gráficos (eles ficam em wire:ignore).
+    $chave = md5(json_encode($filtro->parametrosLista()));
+    $campo = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20';
 @endphp
 
 <div class="space-y-6">
@@ -49,15 +62,113 @@
         </p>
     </div>
 
-    {{-- Indicadores --}}
+    {{-- Filtros (aplicados no servidor): período de abertura e empreendimento --}}
+    <x-ui.card>
+        <div class="flex flex-wrap items-end gap-3">
+            <div class="w-full sm:w-auto sm:min-w-44">
+                <label for="filtro-periodo" class="mb-1 block text-xs font-medium text-slate-500">Período (abertura)</label>
+                <select id="filtro-periodo" wire:model.live="periodo" class="{{ $campo }}">
+                    <option value="">Todo o período</option>
+                    @foreach (\App\Services\Painel\FiltroPainel::PERIODOS as $valor => $rotulo)
+                        <option value="{{ $valor }}">{{ $rotulo }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            @if ($periodo === 'personalizado')
+                <div class="w-full sm:w-auto">
+                    <label for="filtro-de" class="mb-1 block text-xs font-medium text-slate-500">De</label>
+                    <input id="filtro-de" type="date" wire:model.live="de" max="{{ $ate ?: now()->format('Y-m-d') }}" class="{{ $campo }}">
+                </div>
+                <div class="w-full sm:w-auto">
+                    <label for="filtro-ate" class="mb-1 block text-xs font-medium text-slate-500">Até</label>
+                    <input id="filtro-ate" type="date" wire:model.live="ate" min="{{ $de }}" class="{{ $campo }}">
+                </div>
+            @endif
+
+            <div class="w-full sm:w-auto sm:min-w-56">
+                <label for="filtro-empreendimento" class="mb-1 block text-xs font-medium text-slate-500">Empreendimento</label>
+                <select id="filtro-empreendimento" wire:model.live="empreendimento" class="{{ $campo }}">
+                    <option value="">Todos</option>
+                    @foreach ($empreendimentos as $e) <option value="{{ $e->id }}">{{ $e->nome }}</option> @endforeach
+                </select>
+            </div>
+
+            <div class="flex items-center gap-3 pb-2 text-sm">
+                <span wire:loading.delay class="text-slate-400">Atualizando...</span>
+                @if ($filtrando)
+                    <button type="button" wire:click="limparFiltros" class="font-medium text-teal-700 hover:underline">Limpar filtros</button>
+                @endif
+            </div>
+        </div>
+
+        @if ($filtro->descricaoPeriodo())
+            <p class="mt-3 text-xs text-slate-500">Considerando chamados abertos {{ $filtro->descricaoPeriodo() }}. O gráfico semanal mantém as últimas 8 semanas.</p>
+        @elseif ($periodo === 'personalizado')
+            <p class="mt-3 text-xs text-slate-500">Escolha a data inicial e/ou a final para filtrar.</p>
+        @endif
+    </x-ui.card>
+
+    {{-- Indicadores (os cartões de vencidos e concluídos abrem a lista de Chamados filtrada) --}}
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <x-ui.metrica rotulo="Chamados em andamento" :valor="$dados['abertos']" icone="lista" tom="sky" detalhe="Abertos + em atendimento" />
-        <x-ui.metrica rotulo="Vencidos no SLA" :valor="$dados['vencidos']" icone="alerta" tom="red" detalhe="Em andamento e fora do prazo" />
-        <x-ui.metrica :rotulo="'Concluídos em '.\App\Services\Painel\Indicadores::DIAS_CONCLUIDOS.' dias'" :valor="$dados['concluidos']" icone="check" tom="emerald" />
+        <x-ui.metrica rotulo="Vencidos no SLA" :valor="$dados['vencidos']" icone="alerta" tom="red" detalhe="Em andamento e fora do prazo"
+                      :href="$lista(['vencidos' => 1])" />
+        <x-ui.metrica :rotulo="$dados['rotuloConcluidos']" :valor="$dados['concluidos']" icone="check" tom="emerald"
+                      :href="$lista(['status' => 'concluido'])" />
         <x-ui.metrica rotulo="Tempo médio"
                       :valor="$dados['tempoMedioHoras'] === null ? '—' : number_format($dados['tempoMedioHoras'], 1, ',', '.').' h'"
-                      icone="relogio" tom="amber" detalhe="Atendimento, últimos 30 dias" />
+                      icone="relogio" tom="amber" :detalhe="$dados['detalheTempoMedio']" />
     </div>
+
+    {{-- Chamados vencidos: os mais atrasados primeiro (quem vê o quê já vem resolvido pelo escopo visiveisPara) --}}
+    <x-ui.card titulo="Chamados vencidos no SLA (mais atrasados primeiro)">
+        @if ($dados['vencidosLista']->isEmpty())
+            <x-ui.vazio icone="check" titulo="Nenhum chamado vencido" descricao="Tudo dentro do prazo para os filtros escolhidos." class="py-8" />
+        @else
+            <x-ui.tabela>
+                <table class="w-full min-w-[44rem] text-left text-sm">
+                    <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        <tr>
+                            <th class="px-4 py-3">Chamado</th>
+                            <th class="px-4 py-3">Prioridade</th>
+                            <th class="px-4 py-3">Equipe</th>
+                            <th class="px-4 py-3 text-right">Atraso</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach ($dados['vencidosLista'] as $chamado)
+                            <tr wire:key="vencido-{{ $chamado->id }}" class="transition hover:bg-slate-50">
+                                <td class="max-w-sm px-4 py-3">
+                                    <a href="{{ route('chamados.show', $chamado) }}" wire:navigate class="group block">
+                                        <span class="font-medium text-slate-900 group-hover:text-teal-700">#{{ $chamado->id }} · {{ $chamado->categoria->nome }}</span>
+                                        <span class="block truncate text-xs text-slate-500">
+                                            {{ $chamado->unidade->empreendimento->nome }} · Bloco {{ $chamado->unidade->bloco }}, apto {{ $chamado->unidade->numero }}
+                                        </span>
+                                    </a>
+                                </td>
+                                <td class="px-4 py-3"><x-ui.badge :classes="$chamado->prioridade->classes()">{{ $chamado->prioridade->rotulo() }}</x-ui.badge></td>
+                                <td class="px-4 py-3 text-slate-600">{{ $chamado->equipe?->nome ?? 'Sem equipe' }}</td>
+                                <td class="whitespace-nowrap px-4 py-3 text-right font-medium text-red-700">{{ $chamado->atrasoEmTexto() }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </x-ui.tabela>
+
+            @if ($dados['vencidos'] > $dados['vencidosLista']->count())
+                <p class="mt-5 text-sm">
+                    <a href="{{ $lista(['vencidos' => 1]) }}" wire:navigate class="font-medium text-teal-700 hover:underline">
+                        Ver os {{ $dados['vencidos'] }} chamados vencidos na lista →
+                    </a>
+                </p>
+            @else
+                <p class="mt-5 text-sm">
+                    <a href="{{ $lista(['vencidos' => 1]) }}" wire:navigate class="font-medium text-teal-700 hover:underline">Abrir na lista de chamados →</a>
+                </p>
+            @endif
+        @endif
+    </x-ui.card>
 
     @if (! $temDados)
         <x-ui.card>
@@ -65,21 +176,21 @@
         </x-ui.card>
     @else
         <div class="grid gap-4 lg:grid-cols-3">
-            <x-ui.card titulo="Chamados por status">
+            <x-ui.card titulo="Chamados por status (clique para filtrar)">
                 {{-- wire:ignore: o Livewire não mexe no gráfico, quem desenha é o Chart.js --}}
-                <div wire:ignore class="h-64"><canvas x-data x-init="window.criarGrafico($el, @js($graficos['status']))"></canvas></div>
+                <div wire:ignore wire:key="g-status-{{ $chave }}" class="h-64"><canvas x-data x-init="window.criarGrafico($el, @js($graficos['status']))"></canvas></div>
             </x-ui.card>
 
             <x-ui.card titulo="Chamados abertos por semana (8 semanas)" class="lg:col-span-2">
-                <div wire:ignore class="h-64"><canvas x-data x-init="window.criarGrafico($el, @js($graficos['semana']))"></canvas></div>
+                <div wire:ignore wire:key="g-semana-{{ $chave }}" class="h-64"><canvas x-data x-init="window.criarGrafico($el, @js($graficos['semana']))"></canvas></div>
             </x-ui.card>
 
-            <x-ui.card titulo="Chamados por categoria" class="lg:col-span-1">
-                <div wire:ignore class="h-72"><canvas x-data x-init="window.criarGrafico($el, @js($graficos['categoria']))"></canvas></div>
+            <x-ui.card titulo="Chamados por categoria (clique para filtrar)" class="lg:col-span-1">
+                <div wire:ignore wire:key="g-categoria-{{ $chave }}" class="h-72"><canvas x-data x-init="window.criarGrafico($el, @js($graficos['categoria']))"></canvas></div>
             </x-ui.card>
 
-            <x-ui.card titulo="Chamados por empreendimento" class="lg:col-span-2">
-                <div wire:ignore class="h-72"><canvas x-data x-init="window.criarGrafico($el, @js($graficos['empreendimento']))"></canvas></div>
+            <x-ui.card titulo="Chamados por empreendimento (clique para filtrar)" class="lg:col-span-2">
+                <div wire:ignore wire:key="g-empreendimento-{{ $chave }}" class="h-72"><canvas x-data x-init="window.criarGrafico($el, @js($graficos['empreendimento']))"></canvas></div>
             </x-ui.card>
         </div>
     @endif
