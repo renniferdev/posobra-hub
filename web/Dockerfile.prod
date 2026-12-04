@@ -50,10 +50,13 @@ RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-in
 # Código da aplicação + assets compilados, depois o autoload otimizado.
 COPY . .
 COPY --from=assets /app/public/build ./public/build
-RUN composer dump-autoload --no-dev --optimize --classmap-authoritative --no-interaction \
+# As pastas de cache/sessões/views/logs não vêm do Git (o .gitignore as esconde), mas o Laravel exige que existam
+# já no package:discover ("Please provide a valid cache path"). Por isso são criadas ANTES, e o chown vem depois.
+RUN mkdir -p storage/app/public storage/framework/cache/data storage/framework/sessions storage/framework/views \
+        storage/logs bootstrap/cache \
+    && composer dump-autoload --no-dev --optimize --classmap-authoritative --no-interaction \
     && php artisan package:discover --ansi \
     && rm -f /usr/bin/composer \
-    && mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs \
     && chown -R www-data:www-data storage bootstrap/cache
 
 COPY docker/entrypoint.prod.sh /usr/local/bin/entrypoint.prod.sh
