@@ -31,7 +31,12 @@ Os nomes de chamados, clientes e datas mudam a cada `migrate:fresh --seed`. Os r
 
 | # | Passo | Resultado esperado |
 |---|---|---|
-| 2.1 | Abra o **Painel** | Quatro indicadores (abertos, vencidos, concluídos nos últimos 30 dias, tempo médio), quatro gráficos (status, semana, categoria, empreendimento) e a lista "vencendo nas próximas 24 h" |
+| 2.1 | Abra o **Painel** | Filtros (período e empreendimento), quatro indicadores (abertos, vencidos, concluídos nos últimos 30 dias, tempo médio), a tabela de chamados vencidos (mais atrasados primeiro, com atraso e equipe), quatro gráficos (status, semana, categoria, empreendimento) e a lista "vencendo nas próximas 24 h" |
+| 2.1a | No painel, escolha **Últimos 30 dias** e depois um empreendimento | Números, gráficos e a tabela de vencidos mudam. A URL guarda `periodo` e `empreendimento`. "Limpar filtros" volta ao normal |
+| 2.1b | Escolha **Personalizado** e informe as datas | Aparecem os campos De/Até. O texto abaixo mostra o período considerado. O gráfico semanal continua com as últimas 8 semanas |
+| 2.1c | Clique no cartão **Vencidos no SLA** | Abre a lista de Chamados com "Somente vencidos" marcado, com o mesmo período e empreendimento. A contagem da lista é a do cartão |
+| 2.1d | Volte e clique em uma fatia do gráfico de status, em uma barra de categoria e em uma de empreendimento | O cursor vira mãozinha; a lista abre filtrada por aquele status, categoria ou empreendimento |
+| 2.1e | Na lista, clique no × do selo "Abertos a partir de..." | Só o período é removido; os outros filtros ficam |
 | 2.2 | Clique em **Chamados** | Lista paginada com selos de status e prioridade e a indicação de SLA em cada linha |
 | 2.3 | Digite uma palavra (por exemplo `infiltração`) na busca | A lista filtra enquanto você digita, e a URL guarda o filtro |
 | 2.4 | Escolha uma categoria e um empreendimento nos filtros | A lista mostra só os chamados que atendem aos dois |
@@ -153,4 +158,4 @@ Os nomes de chamados, clientes e datas mudam a cada `migrate:fresh --seed`. Os r
 docker compose exec web ./vendor/bin/pest
 ```
 
-Resultado esperado: 286 testes passando. Eles usam o banco `posobra_hub_teste` e não mexem nos dados de demonstração.
+Resultado esperado: 312 testes passando. Eles usam o banco `posobra_hub_teste` e não mexem nos dados de demonstração.

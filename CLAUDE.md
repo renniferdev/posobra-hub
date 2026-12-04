@@ -57,7 +57,7 @@ Usuários de demonstração (`DEMO_MODE=true`): `gestor@demo.test`, `atendente@d
 - `Services/Sla/CalculadoraSla`: prazo = horas da categoria × multiplicador da prioridade (urgente 0,5; alta 0,75; média 1; baixa 1,5), em horas corridas. "Vencendo" = faltam 24 h ou menos.
 - `Services/Chamados/ChamadoService`: abrir, mudar status, atribuir equipe, registrar observação (sempre grava no histórico, em transação).
 - `Services/Classificacao/`: `ClassificadorDeChamados` (interface) e `ClassificadorPorPalavrasChave` (v1). Para usar o serviço Python, criar outra implementação e trocar o `bind` no `AppServiceProvider`.
-- `Services/Painel/Indicadores`: todas as consultas do painel (agrupamentos no banco, SQL padrão).
+- `Services/Painel/Indicadores`: todas as consultas do painel (agrupamentos no banco, SQL padrão). `FiltroPainel` valida período e empreendimento (vindos da URL). Os filtros da lista de Chamados e do painel ficam no escopo `Chamado::filtrar()`: não duplique essa lógica.
 - `Policies/`: `ChamadoPolicy`, `ClientePolicy`, `EmpreendimentoPolicy`, `UnidadePolicy`. Cadastros nunca são apagados: usam a coluna `ativo` (desativar/reativar). CPF e telefone ficam só com dígitos no banco. `Rules/Cpf` valida o CPF.
 - `Services/Usuarios/UsuarioService`: criar, editar, redefinir senha, desativar e reativar usuários (regras de segurança e auditoria na mesma transação). `UserPolicy` restringe ao gestor. Senha: `Support/RegrasDeSenha` (mínimo 8, letras e números); telas de senha usam `<x-ui.senha>` (com olho).
 - Modo demo: `DEMO_MODE` (o antigo `APP_DEMO` ainda vale) + `config/demo.php` (usuários protegidos, limite de criação, rate limit por IP em `/livewire/update` e no login); faixa de aviso no layout; `php artisan demo:resetar`.

@@ -26,7 +26,7 @@ Depois da entrega, milhares de solicitações chegam por canais diferentes, e os
 |---|---|---|
 | Atendimento no prazo | SLA por categoria e prioridade, com indicação de vencendo e vencido | Pronto |
 | Prioridade correta | Sugestão de categoria e prioridade a partir do texto, por palavras-chave | Pronto (v1 por regras) |
-| Visão gerencial | Painel com indicadores e gráficos por status, semana, categoria e empreendimento | Pronto |
+| Visão gerencial | Painel com indicadores e gráficos por status, semana, categoria e empreendimento, filtros de período e empreendimento, cartões e gráficos que abrem a lista filtrada e tabela de vencidos | Pronto |
 | Acesso por perfil | Gestor, atendente e técnico, com Policy | Pronto |
 | Agenda de vistorias | Tabela `vistorias` e exibição no detalhe | Parcial (sem tela de agendamento) |
 | Importação de planilhas e IA | Serviço Python | `POST /classificar` pronto; importação de planilhas planejada |
@@ -69,7 +69,7 @@ O classificador do Laravel fica atrás de uma interface (seção 7). Com `CLASSI
 | Interface | Livewire 4, Tailwind 4 (Vite), Alpine.js, Chart.js | Telas reativas, busca e filtros no servidor, gráficos |
 | Banco local | SQL Server 2022 Developer (Docker) | Dados transacionais, esquema por migrations |
 | Dados e IA | Python + FastAPI | `GET /saude` e `POST /classificar` (mesma regra de palavras-chave), com pytest |
-| Testes | Pest 4 | 286 testes (feature e unit) |
+| Testes | Pest 4 | 312 testes (feature e unit) |
 | Formatação | Laravel Pint | PSR-12 |
 | Infra | Docker Compose | `web`, `db`, `servico-python` |
 
@@ -81,7 +81,7 @@ O classificador do Laravel fica atrás de uma interface (seção 7). Com `CLASSI
 |---|---|---|
 | `/login` | Login (com atalhos de demonstração se `DEMO_MODE=true`) | Visitante |
 | `/` | Redireciona para `/painel` | Logado |
-| `/painel` | Painel gerencial | Todos (o técnico vê só a própria equipe) |
+| `/painel` | Painel gerencial. Filtros na URL: `periodo` (7, 30, 90, personalizado), `de`, `ate`, `empreendimento` | Todos (o técnico vê só a própria equipe) |
 | `/chamados` | Lista com busca, filtros e paginação | Todos (técnico: só a própria equipe) |
 | `/chamados/novo` | Abertura de chamado | Gestor e atendente |
 | `/chamados/{id}` | Detalhe, histórico, status, equipe, vistorias | Conforme a Policy |
@@ -164,7 +164,8 @@ Horas por categoria: Hidráulica 24, Elétrica 24, Impermeabilização 48, Esqua
 | `Chamados/ChamadoService` | Abrir chamado, mudar status, alterar prioridade (recalcula o prazo), atribuir equipe, registrar observação. Cada ação grava no histórico, em transação |
 | `Classificacao/ClassificadorDeChamados` | Interface: recebe o texto e devolve categoria, prioridade e palavras encontradas |
 | `Classificacao/ClassificadorPorPalavrasChave` | Implementação v1, por regras. Registrada no `AppServiceProvider` |
-| `Painel/Indicadores` | Consultas do painel: contagens e `GROUP BY` no banco, SQL padrão. Agrupamento por semana feito em PHP, porque a função de semana muda de banco para banco |
+| `Painel/Indicadores` | Consultas do painel: contagens e `GROUP BY` no banco, SQL padrão. Agrupamento por semana feito em PHP, porque a função de semana muda de banco para banco. Aceita um `FiltroPainel` |
+| `Painel/FiltroPainel` | Período de abertura (7/30/90 dias ou datas) e empreendimento, validados no servidor (valor inválido vira "sem filtro"). Gera os parâmetros da URL da lista de Chamados |
 
 O `AppServiceProvider` escolhe a implementação pela variável `CLASSIFICADOR`: `palavras` (`ClassificadorPorPalavrasChave`) ou `python` (`ClassificadorHttp`, que recebe o de palavras-chave como plano B). As telas não mudam. O seeder usa sempre o classificador em PHP, para não depender de rede.
 
@@ -207,7 +208,7 @@ Implementação: `ChamadoPolicy` (view, create, atualizar, alterarPrioridade, at
 
 ## 10. Testes
 
-286 testes Pest (881 asserções), em `web/tests/`.
+312 testes Pest (972 asserções), em `web/tests/`.
 
 - `Unit/ClassificadorPorPalavrasChaveTest`: sugestão por palavras-chave.
 - `Feature/Chamados/`: cálculo de SLA, serviço de chamados, acesso por perfil, abertura de chamado, mudança de prioridade e painel.

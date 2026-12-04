@@ -7,6 +7,7 @@ use App\Enums\StatusChamado;
 use App\Models\Categoria;
 use App\Models\Chamado;
 use App\Models\Empreendimento;
+use App\Support\DataFiltro;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -38,6 +39,13 @@ class Index extends Component
     #[Url]
     public bool $vencidos = false;
 
+    /** Período de abertura (AAAA-MM-DD). Vêm do painel, que abre esta lista já filtrada. */
+    #[Url]
+    public string $de = '';
+
+    #[Url]
+    public string $ate = '';
+
     /** Qualquer filtro que muda faz a lista voltar para a página 1. */
     public function updated(string $propriedade): void
     {
@@ -46,36 +54,49 @@ class Index extends Component
         }
     }
 
+    public function limparPeriodo(): void
+    {
+        $this->reset('de', 'ate');
+        $this->resetPage();
+    }
+
     public function limparFiltros(): void
     {
-        $this->reset('busca', 'status', 'prioridade', 'categoria', 'empreendimento', 'vencidos');
+        $this->reset('busca', 'status', 'prioridade', 'categoria', 'empreendimento', 'vencidos', 'de', 'ate');
         $this->resetPage();
+    }
+
+    /** Texto do período de abertura ("de 01/03/2026 a 10/03/2026"), ou null se não há período válido. */
+    private function descricaoDoPeriodo(): ?string
+    {
+        $de = DataFiltro::analisar($this->de);
+        $ate = DataFiltro::analisar($this->ate);
+
+        return match (true) {
+            $de && $ate => 'de '.$de->format('d/m/Y').' a '.$ate->format('d/m/Y'),
+            (bool) $de => 'a partir de '.$de->format('d/m/Y'),
+            (bool) $ate => 'até '.$ate->format('d/m/Y'),
+            default => null,
+        };
     }
 
     public function render()
     {
-        $busca = trim($this->busca);
-
         $chamados = Chamado::query()
             ->visiveisPara(auth()->user()) // o técnico só recebe os da equipe dele
             // Carrega as relações de uma vez (evita o problema "N+1": 1 consulta por linha da tabela)
             ->with(['unidade.empreendimento', 'unidade.cliente', 'categoria', 'equipe'])
-            ->when($busca !== '', function ($query) use ($busca) {
-                $query->where(function ($q) use ($busca) {
-                    $q->where('chamados.descricao', 'like', "%{$busca}%")
-                        ->orWhereHas('unidade.cliente', fn ($c) => $c->where('nome', 'like', "%{$busca}%"));
-
-                    // Digitar só números também procura pelo número do chamado.
-                    if (ctype_digit(ltrim($busca, '#'))) {
-                        $q->orWhere('chamados.id', (int) ltrim($busca, '#'));
-                    }
-                });
-            })
-            ->when($this->status !== '', fn ($q) => $q->where('chamados.status', $this->status))
-            ->when($this->prioridade !== '', fn ($q) => $q->where('chamados.prioridade', $this->prioridade))
-            ->when($this->categoria !== '', fn ($q) => $q->where('chamados.categoria_id', (int) $this->categoria))
-            ->when($this->empreendimento !== '', fn ($q) => $q->whereHas('unidade', fn ($u) => $u->where('empreendimento_id', (int) $this->empreendimento)))
-            ->when($this->vencidos, fn ($q) => $q->vencidos())
+            // Todos os filtros ficam no escopo Chamado::filtrar(), o mesmo que o painel usa.
+            ->filtrar([
+                'busca' => $this->busca,
+                'status' => $this->status,
+                'prioridade' => $this->prioridade,
+                'categoria' => $this->categoria,
+                'empreendimento' => $this->empreendimento,
+                'vencidos' => $this->vencidos,
+                'de' => $this->de,
+                'ate' => $this->ate,
+            ])
             ->orderByDesc('chamados.aberto_em')
             ->paginate(12);
 
@@ -85,8 +106,10 @@ class Index extends Component
             'prioridades' => PrioridadeChamado::cases(),
             'categorias' => Categoria::orderBy('nome')->get(['id', 'nome']),
             'empreendimentos' => Empreendimento::orderBy('nome')->get(['id', 'nome']),
+            'periodo' => $this->descricaoDoPeriodo(),
             'filtrando' => $this->busca !== '' || $this->status !== '' || $this->prioridade !== ''
-                || $this->categoria !== '' || $this->empreendimento !== '' || $this->vencidos,
+                || $this->categoria !== '' || $this->empreendimento !== '' || $this->vencidos
+                || $this->descricaoDoPeriodo() !== null,
         ]);
     }
 }

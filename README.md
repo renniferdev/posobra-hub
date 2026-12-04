@@ -12,7 +12,7 @@
 ![SQL Server](https://img.shields.io/badge/SQL%20Server-2022-CC2927?logo=microsoftsqlserver&logoColor=white)
 ![Python / FastAPI](https://img.shields.io/badge/Python-FastAPI-009688?logo=fastapi&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
-![Pest](https://img.shields.io/badge/Pest-286%20testes-F28D1A)
+![Pest](https://img.shields.io/badge/Pest-312%20testes-F28D1A)
 
 ## Demo
 
@@ -48,7 +48,7 @@ O PósObra Hub centraliza os chamados em um só lugar. Cada chamado ganha um pra
 ## O que o sistema faz
 
 **Gestor**
-- Painel com chamados abertos, vencidos, concluídos nos últimos 30 dias e tempo médio de atendimento.
+- Painel acionável: chamados abertos, vencidos, concluídos e tempo médio, com **filtro de período** (7, 30, 90 dias ou datas) e **por empreendimento**. Cartões e gráficos são clicáveis e abrem a lista de Chamados já filtrada. Tabela dos chamados vencidos, mais atrasados primeiro, com dias de atraso e equipe.
 - Gráficos por status, semana, categoria e empreendimento, e lista dos chamados que vencem nas próximas 24 h.
 - Vê, filtra e atualiza todos os chamados.
 - Cadastra, edita e desativa empreendimentos, unidades (com o cliente dono de cada uma) e clientes.
@@ -65,7 +65,7 @@ O PósObra Hub centraliza os chamados em um só lugar. Cada chamado ganha um pra
 
 ## Roteiro de teste de 3 minutos
 
-1. Abra o sistema e entre como **gestor** (`gestor@demo.test`). Veja o painel: indicadores, gráficos e a lista "vencendo em 24 h".
+1. Abra o sistema e entre como **gestor** (`gestor@demo.test`). Veja o painel: indicadores, gráficos, a tabela de vencidos e a lista "vencendo em 24 h". Troque o período, escolha um empreendimento e clique em uma fatia do gráfico ou no cartão "Vencidos no SLA": a lista de chamados abre já filtrada.
 2. Vá em **Chamados**, marque "Somente vencidos no SLA" e combine com a prioridade "Urgente".
 3. Saia e entre como **atendente** (`atendente@demo.test`). Clique em **Novo chamado**, escolha um empreendimento e uma unidade e digite `vazamento na pia`. Veja a sugestão (Hidráulica, Urgente) e o prazo calculado. Abra o chamado.
 4. No detalhe, mude o status para "Em atendimento", escreva uma observação e salve. O histórico registra a ação.
@@ -86,10 +86,10 @@ O roteiro completo, com o resultado esperado em cada passo, está em [docs/ROTEI
 - **Modo demo seguro:** com `DEMO_MODE=true`, os 3 usuários de demonstração não podem ser alterados nem desativados e há um limite de usuários criados (20). `php artisan demo:resetar` volta tudo ao estado inicial e se recusa a rodar fora da demo.
 - **Controle de acesso por perfil:** `ChamadoPolicy` define quem vê, abre, atualiza e atribui equipe. O escopo `Chamado::visiveisPara($usuario)` filtra as consultas, então o técnico nunca recebe dados de outra equipe (nem na lista, nem na busca, nem no painel). Rotas de cadastros usam o middleware `perfil:`.
 - **Classificador atrás de uma interface:** `ClassificadorDeChamados` tem hoje uma implementação por palavras-chave. Trocar por um serviço de IA (o esqueleto FastAPI já está no Compose) é mudar uma linha no `AppServiceProvider`.
-- **Painel agregado no banco:** contagens e `GROUP BY` com `JOIN` rodam no SQL, sem carregar centenas de linhas no PHP. As consultas usam SQL padrão.
+- **Painel agregado no banco:** contagens e `GROUP BY` com `JOIN` rodam no SQL, sem carregar centenas de linhas no PHP. As consultas usam SQL padrão. Os filtros do painel e os da lista de Chamados vêm do mesmo escopo (`Chamado::filtrar()`), então o número do painel e a lista que ele abre sempre batem.
 - **N+1 evitado:** a lista carrega unidade, empreendimento, cliente, categoria e equipe com eager loading (`with`).
 - **Regras em services, não nas telas:** `ChamadoService` abre o chamado, muda o status, atribui equipe e registra observação, sempre gravando o histórico dentro de uma transação.
-- **286 testes Pest** cobrindo SLA, acesso por perfil (incluindo 403), abertura de chamado, mudança de prioridade, cadastros (CPF, e-mail, desativação), gestão de usuários (senha, auditoria, travas), painel, classificador, login e logout.
+- **312 testes Pest** cobrindo SLA, acesso por perfil (incluindo 403), abertura de chamado, mudança de prioridade, cadastros (CPF, e-mail, desativação), gestão de usuários (senha, auditoria, travas), painel, classificador, login e logout.
 - **Banco de teste isolado por código:** `tests/TestCase.php` força o banco `posobra_hub_teste` e se recusa a rodar em outro. Isso evita apagar o banco de desenvolvimento por acidente.
 - **Docker Compose** com três serviços (`web`, `db`, `servico-python`) e login feito à mão com Livewire, sem pacote de autenticação pronto.
 
@@ -202,7 +202,8 @@ posobra-hub/
 - [x] SLA por categoria e prioridade, com chamados vencidos e vencendo
 - [x] Painel gerencial com indicadores e gráficos
 - [x] Sugestão de categoria e prioridade por palavras-chave
-- [x] 286 testes Pest
+- [x] 312 testes Pest
+- [x] Painel acionável (filtros de período e empreendimento, cartões e gráficos clicáveis, tabela de vencidos)
 - [ ] Agenda de vistorias (as vistorias já existem no banco e aparecem no detalhe; falta a tela de agendamento)
 - [x] Serviço Python com rota de classificação e testes pytest (a importação de planilhas ainda não existe)
 - [x] Integração do Laravel com o serviço Python, com plano B em PHP se ele estiver fora ou dormindo

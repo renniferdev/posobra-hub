@@ -47,6 +47,13 @@
             </select>
         </div>
 
+        @if ($periodo)
+            <p class="mt-3 inline-flex items-center gap-2 rounded-full bg-teal-50 px-3 py-1 text-xs font-medium text-teal-800">
+                Abertos {{ $periodo }}
+                <button type="button" wire:click="limparPeriodo" class="text-teal-700 hover:text-teal-900" aria-label="Remover filtro de período">×</button>
+            </p>
+        @endif
+
         <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
             <label class="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-700">
                 <input type="checkbox" wire:model.live="vencidos" class="rounded border-slate-300 text-red-600 focus:ring-red-500">
