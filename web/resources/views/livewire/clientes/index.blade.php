@@ -26,8 +26,8 @@
             <x-ui.vazio icone="usuarios" titulo="Nenhum cliente encontrado" descricao="Tente buscar por outro nome, e-mail ou CPF." />
         </x-ui.card>
     @else
-        <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-            <table class="w-full text-left text-sm">
+        <div class="relative overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+            <table class="w-full min-w-[44rem] text-left text-sm">
                 <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
                     <tr>
                         <th class="px-4 py-3">Nome</th>
