@@ -1,4 +1,4 @@
-<div class="flex min-h-screen flex-col justify-center bg-slate-50 px-6 py-12">
+<div class="flex flex-1 flex-col justify-center bg-slate-50 px-6 py-12">
     <div class="mx-auto w-full max-w-sm">
         <div class="mb-8 flex items-center gap-2.5">
             <span class="flex size-9 items-center justify-center rounded-lg bg-teal-600 text-white">

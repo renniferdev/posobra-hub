@@ -1,4 +1,4 @@
-<div class="flex min-h-screen">
+<div class="flex flex-1">
     {{-- Painel de marca: só aparece em telas grandes --}}
     <div class="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-slate-900 p-12 text-white lg:flex">
         <div class="absolute -right-24 -top-24 size-96 rounded-full bg-teal-500/10"></div>

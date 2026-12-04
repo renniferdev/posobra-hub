@@ -1,5 +1,9 @@
 @props(['title' => null])
 
+@php
+    $comMenu = auth()->check() && ! auth()->user()->deve_trocar_senha;
+@endphp
+
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full">
 <head>
@@ -8,15 +12,17 @@
     <title>{{ $title ? "{$title} · PósObra Hub" : 'PósObra Hub' }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-full bg-slate-100 font-sans text-slate-800 antialiased">
+{{-- Logado com menu: a página tem a altura exata da tela (h-dvh) e só a coluna de conteúdo rola. Assim não surge uma
+     segunda barra de rolagem e o botão Sair fica sempre visível. Visitante: tela cheia, no mínimo. --}}
+<body @class(['flex flex-col bg-slate-100 font-sans text-slate-800 antialiased', 'h-dvh overflow-hidden' => $comMenu, 'min-h-dvh' => ! $comMenu])>
 {{-- Faixa discreta do modo demo (DEMO_MODE=true) --}}
 @if (config('app.demo'))
-    <div class="bg-amber-100 px-4 py-1.5 text-center text-xs font-medium text-amber-900" role="note" data-demo-banner>
+    <div class="shrink-0 bg-amber-100 px-4 py-1.5 text-center text-xs font-medium text-amber-900" role="note" data-demo-banner>
         Ambiente de demonstração com dados fictícios
     </div>
 @endif
 {{-- Quem ainda precisa trocar a senha provisória vê só a tela de troca, sem menu --}}
-@if (auth()->check() && ! auth()->user()->deve_trocar_senha)
+@if ($comMenu)
     @php
         $usuario = auth()->user();
         $iniciais = collect(explode(' ', $usuario->name))->filter()->take(2)->map(fn ($p) => mb_substr($p, 0, 1))->join('');
@@ -35,10 +41,10 @@
     @endphp
 
     {{-- "menu" controla a gaveta do menu no celular (Alpine.js, que já vem com o Livewire) --}}
-    <div x-data="{ menu: false }" class="min-h-screen lg:flex">
+    <div x-data="{ menu: false }" class="min-h-0 flex-1 lg:flex">
         <div x-show="menu" x-cloak x-transition.opacity @click="menu = false" class="fixed inset-0 z-30 bg-slate-900/60 lg:hidden"></div>
 
-        <aside class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col bg-slate-900 text-slate-300 transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0"
+        <aside class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col bg-slate-900 text-slate-300 transition-transform duration-200 lg:static lg:translate-x-0"
                :class="{ 'translate-x-0': menu }">
             <div class="flex h-16 items-center justify-between px-5">
                 <a href="/painel" wire:navigate class="flex items-center gap-2.5 text-white">
@@ -104,7 +110,7 @@
             </div>
         </aside>
 
-        <div class="flex min-w-0 flex-1 flex-col">
+        <div class="flex h-full min-w-0 flex-1 flex-col overflow-y-auto">
             <header class="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-6">
                 <div class="flex items-center gap-3">
                     <button type="button" class="-ml-1 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 lg:hidden" @click="menu = true" aria-label="Abrir menu">
@@ -135,7 +141,7 @@
     </div>
 @else
     {{-- Visitante (tela de login) ou troca de senha obrigatória: sem menu --}}
-    {{ $slot }}
+    <div class="flex flex-1 flex-col">{{ $slot }}</div>
 @endif
 </body>
 </html>
